@@ -10,3 +10,7 @@ parameters:
 
     # 0 = le plus permissif, 9/max = le plus strict
     level: 5
+
+    # Lire le contenu des méthodes casts() des modèles : sans ça, Larastan ignore les casts
+    # (enums, dates) et croit que $user->role ou $listing->status sont de simples chaînes.
+    parseModelCastsMethod: true
