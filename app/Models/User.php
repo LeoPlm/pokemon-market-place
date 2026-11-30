@@ -20,6 +20,15 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, Notifiable;
 
     /**
+     * Valeurs par défaut d'un nouvel utilisateur, avant même son enregistrement.
+     *
+     * @var array<string, string>
+     */
+    protected $attributes = [
+        'role' => 'user',
+    ];
+
+    /**
      * Champs modifiables par l'utilisateur lui-même.
      * role, suspended_at et les champs Stripe en sont exclus volontairement :
      * ils ne doivent jamais pouvoir être remplis depuis un formulaire (élévation de privilèges).
@@ -70,6 +79,64 @@ class User extends Authenticatable implements MustVerifyEmail
     public function initials(): string
     {
         return Str::upper(Str::substr($this->username, 0, 2));
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * Membre de l'équipe modérateur ou admin (accès back-office)
+     */
+    public function isStaff(): bool
+    {
+        return in_array($this->role, [UserRole::Moderator, UserRole::Admin], true);
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Compte actif : email vérifié et non suspendu.
+     * Condition commune pour acheter, publier, commenter, écrire un message ou signaler.
+     */
+    public function isActive(): bool
+    {
+        return $this->hasVerifiedEmail() && ! $this->isSuspended();
+    }
+
+    /**
+     * Peut agir sur la place de marché comme acheteur ou vendeur : compte actif, et pas membre de l'équipe
+     * (un modérateur ou un admin ne vend pas, n'achète pas et n'écrit pas aux vendeurs : section 4 d'AGENT.md).
+     */
+    public function canTrade(): bool
+    {
+        return $this->isActive() && ! $this->isStaff();
+    }
+
+    /**
+     * Peut modérer : membre de l'équipe et non suspendu (Gate « access-backoffice » et Policies).
+     */
+    public function canModerate(): bool
+    {
+        return $this->isStaff() && ! $this->isSuspended();
+    }
+
+    /**
+     * Suspend le compte. suspended_at n'est pas dans $fillable : on passe par forceFill,
+     * appelé uniquement après le contrôle de la UserPolicy.
+     */
+    public function suspend(): void
+    {
+        $this->forceFill(['suspended_at' => now()])->save();
+    }
+
+    public function unsuspend(): void
+    {
+        $this->forceFill(['suspended_at' => null])->save();
     }
 
     /**

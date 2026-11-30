@@ -58,6 +58,15 @@ class Order extends Model
     }
 
     /**
+     * Cet utilisateur est-il le vendeur de la commande ?
+     * Une commande ne regroupe que des annonces d'un même vendeur (RG-18).
+     */
+    public function isSoldBy(User $user): bool
+    {
+        return $this->listings()->where('seller_id', $user->id)->exists();
+    }
+
+    /**
      * Avis laissé par l'acheteur (« NOTER »).
      *
      * @return HasOne<Review, $this>
