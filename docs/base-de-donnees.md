@@ -13,7 +13,7 @@ Ce document explique comment le MCD Looping (`MCD - projet marketplace pokemon.l
 
 **On sépare la carte de référence (`Carte`) de l'annonce (`Annonce`).**
 
-- `Carte` est le catalogue standardisé : « Dracaufeu, Base Set, n° 4, Rare Holo ». Il existe une seule ligne par carte, importée depuis l'API Pokémon TCG.
+- `Carte` est le catalogue standardisé : « Dracaufeu, Base Set, n° 4, Rare Holo ». Il existe une seule ligne par carte, importée depuis l'API TCGdex (`php artisan catalog:import`).
 - `Annonce` est un exemplaire physique mis en vente par un particulier, avec son état, son édition, sa langue, ses photos et son prix.
 
 C'est ce qui résout le problème métier : sur Vinted ou Leboncoin, chaque vendeur décrit sa carte à sa façon. Ici, toute annonce pointe vers une fiche de référence commune. On peut donc filtrer par extension et par rareté, et comparer les prix d'une même carte.

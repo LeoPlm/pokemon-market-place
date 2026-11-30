@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Catalogue de cartes : API publique TCGdex (gratuite, sans clé)
+    'tcgdex' => [
+        'url' => env('TCGDEX_URL', 'https://api.tcgdex.net/v2/en'),
+        'timeout' => env('TCGDEX_TIMEOUT', 15),
+    ],
 ];

@@ -51,7 +51,7 @@ Chaque décision technique doit servir un de ces critères.
 | Front-end | **Blade** (rendu serveur) + **Tailwind CSS** + **Livewire** (filtres, formulaires, messagerie) + **Alpine.js** (petites interactions) |
 | Base de données | **MySQL 8** (décidé le 19/11/2026), jeu de caractères `utf8mb4` / `utf8mb4_unicode_ci`, moteur InnoDB |
 | Paiement | **Stripe Connect en mode test** (Checkout + séquestre + versements aux vendeurs) |
-| Catalogue | Import depuis l'**API publique Pokémon TCG** (commande artisan relançable + seeder de secours) |
+| Catalogue | Import depuis l'**API publique TCGdex** (`api.tcgdex.net`, gratuite, sans clé) : commande `php artisan catalog:import` relançable + `CatalogSeeder` qui lit `database/data/catalog-gen1.json` (démo hors ligne). Décidé le 30/11/2026 : l'API Pokémon TCG (pokemontcg.io) initialement prévue est dépréciée (inscriptions fermées, arrêt le 1er mars 2027). 8 extensions : les 7 Gen 1 + Wizards Black Star Promos, noms en anglais |
 | Messagerie | **Polling Livewire** (`wire:poll`, ~5 s). Pas de WebSocket |
 | Emails | Mailpit en dev, SMTP en prod. Envoi via la queue |
 | Auth | Starter kit **Livewire** de Laravel (inscription, connexion, reset, vérif email). Sanctum pour l'API |

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CardRarity;
 use Database\Factories\CardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,16 @@ class Card extends Model
         'image',
         'external_id',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'rarity' => CardRarity::class,
+        ];
+    }
 
     /**
      * Extension de la carte (« contenir »).
