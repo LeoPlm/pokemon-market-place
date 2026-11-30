@@ -20,8 +20,8 @@ return new class extends Migration
             $table->string('name');                                          // nom
             $table->string('number', 10);                                    // numero (ex. « 4 » pour Dracaufeu Base Set)
             $table->string('rarity', 50)->nullable();                        // rarete
-            $table->string('image')->nullable();                             // image (URL de l'API TCG)
-            $table->string('external_id')->unique();                         // id_externe (id de l'API Pokémon TCG, ex. base1-4)
+            $table->string('image')->nullable();                             // image (URL fournie par l'API TCGdex)
+            $table->string('external_id')->unique();                         // id_externe (id de l'API TCGdex, ex. base1-4)
             $table->timestamps();
 
             $table->unique(['set_id', 'number']); // un numéro n'existe qu'une fois par extension
