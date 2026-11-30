@@ -44,6 +44,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # resources/css/app.css importe le CSS de Flux depuis vendor/ : le plugin Tailwind de Prettier
+      # lit ce fichier, il faut donc installer les dépendances Composer avant de lancer Prettier.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - uses: ramsey/composer-install@v3
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
