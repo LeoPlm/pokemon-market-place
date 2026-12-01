@@ -18,6 +18,7 @@ class Set extends Model
     /** @var list<string> */
     protected $fillable = [
         'name',
+        'name_fr',
         'slug',
         'released_at',
         'logo',
@@ -31,6 +32,14 @@ class Set extends Model
         return [
             'released_at' => 'date',
         ];
+    }
+
+    /**
+     * Nom affiché sur le site : le nom français s'il existe (« Set de Base »), sinon le nom anglais.
+     */
+    public function displayName(): string
+    {
+        return $this->name_fr ?? $this->name;
     }
 
     /**

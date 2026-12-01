@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Enums\CardRarity;
 use App\Services\CatalogImporter;
+use App\Services\FrenchCardNames;
 use App\Services\TcgdexClient;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -24,12 +26,13 @@ class ImportCatalog extends Command
     /**
      * Les dépendances sont injectées par Laravel (conteneur de services).
      */
-    public function handle(TcgdexClient $client, CatalogImporter $importer): int
+    public function handle(TcgdexClient $client, CatalogImporter $importer, FrenchCardNames $frenchNames): int
     {
         $setIds = $this->option('set') ?: config('catalog.sets');
 
         try {
             $sets = array_map(fn (string $setId) => $this->fetchSet($client, $setId), $setIds);
+            $sets = $this->addFrenchNames($client, $frenchNames, $sets);
         } catch (HttpClientException $e) {
             // Rien n'a encore été écrit en base : on télécharge tout avant d'importer
             $this->error('Import annulé, l\'API TCGdex ne répond pas correctement : '.$e->getMessage());
@@ -71,6 +74,8 @@ class ImportCatalog extends Command
             $cards[] = [
                 'external_id' => $card['id'],
                 'name' => $card['name'],
+                'category' => $card['category'] ?? null, // Pokemon, Trainer ou Energy : sert aux noms français
+
                 'number' => $card['localId'],
                 'rarity' => CardRarity::fromTcgdex(
                     $card['rarity'] ?? null,
@@ -94,6 +99,40 @@ class ImportCatalog extends Command
             'logo' => isset($set['logo']) ? $set['logo'].'.webp' : null,
             'cards' => $cards,
         ];
+    }
+
+    /**
+     * Récupère les noms français officiels (listes courtes des extensions en français),
+     * puis complète ceux qui manquent (voir FrenchCardNames).
+     *
+     * @param  list<array<string, mixed>>  $sets
+     * @return list<array<string, mixed>>
+     */
+    private function addFrenchNames(TcgdexClient $client, FrenchCardNames $frenchNames, array $sets): array
+    {
+        $officialNames = [];
+
+        foreach ($sets as &$set) {
+            $frenchSet = $client->findSet($set['external_id'], 'fr');
+            $set['name_fr'] = $frenchSet['name'] ?? null;
+
+            foreach ($frenchSet['cards'] ?? [] as $card) {
+                $officialNames[$card['id']] = $card['name'];
+            }
+        }
+        unset($set);
+
+        $sets = $frenchNames->complete($sets, $officialNames);
+
+        // La catégorie ne servait qu'à la traduction : elle ne fait pas partie du catalogue exporté
+        foreach ($sets as &$set) {
+            $set['cards'] = array_map(fn (array $card) => Arr::except($card, 'category'), $set['cards']);
+        }
+
+        $translated = collect($sets)->flatMap(fn (array $set) => $set['cards'])->whereNotNull('name_fr')->count();
+        $this->info("Noms français : {$translated} cartes (".count($officialNames).' noms officiels TCGdex).');
+
+        return $sets;
     }
 
     /**

@@ -17,6 +17,10 @@
       <flux:navlist.group heading="Plateforme" class="grid">
         <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
           wire:navigate>Tableau de bord</flux:navlist.item>
+        @can('create', App\Models\Listing::class)
+          <flux:navlist.item icon="plus" :href="route('listings.create')"
+            :current="request()->routeIs('listings.create')" wire:navigate>Vendre une carte</flux:navlist.item>
+        @endcan
       </flux:navlist.group>
     </flux:navlist>
 

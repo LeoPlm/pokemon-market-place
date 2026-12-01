@@ -25,28 +25,37 @@ beforeEach(function () {
 /**
  * Fausse API TCGdex : une extension de deux cartes, avec les données telles que TCGdex les renvoie.
  */
-function fakeTcgdex(): void
+function fakeTcgdex(bool $frenchAvailable = true): void
 {
-    $charizardName = 'Charizard';
-
     Http::fake([
-        '*/sets/base1' => Http::response([
+        '*/en/sets/base1' => Http::response([
             'id' => 'base1',
             'name' => 'Base Set',
             'releaseDate' => '1999-01-09',
             'logo' => 'https://assets.tcgdex.net/en/base/base1/logo',
             'cards' => [
-                ['id' => 'base1-4', 'localId' => '4', 'name' => $charizardName],
+                ['id' => 'base1-4', 'localId' => '4', 'name' => 'Charizard'],
                 ['id' => 'base1-58', 'localId' => '58', 'name' => 'Pikachu'],
             ],
         ]),
-        '*/cards/base1-4' => Http::response([
-            'id' => 'base1-4', 'localId' => '4', 'name' => $charizardName, 'rarity' => 'Rare',
+        // Liste française : seulement les noms (TCGdex renvoie 404 pour une extension non traduite)
+        '*/fr/sets/base1' => $frenchAvailable
+            ? Http::response([
+                'id' => 'base1',
+                'name' => 'Set de Base',
+                'cards' => [
+                    ['id' => 'base1-4', 'localId' => '4', 'name' => 'Dracaufeu'],
+                    ['id' => 'base1-58', 'localId' => '58', 'name' => 'Pikachu'],
+                ],
+            ])
+            : Http::response(['error' => 'not found'], 404),
+        '*/en/cards/base1-4' => Http::response([
+            'id' => 'base1-4', 'localId' => '4', 'name' => 'Charizard', 'category' => 'Pokemon', 'rarity' => 'Rare',
             'image' => 'https://assets.tcgdex.net/en/base/base1/4',
             'variants' => ['holo' => true, 'normal' => false],
         ]),
-        '*/cards/base1-58' => Http::response([
-            'id' => 'base1-58', 'localId' => '58', 'name' => 'Pikachu', 'rarity' => 'Common',
+        '*/en/cards/base1-58' => Http::response([
+            'id' => 'base1-58', 'localId' => '58', 'name' => 'Pikachu', 'category' => 'Pokemon', 'rarity' => 'Common',
             'image' => 'https://assets.tcgdex.net/en/base/base1/58',
             'variants' => ['holo' => false, 'normal' => true],
         ]),
@@ -67,6 +76,26 @@ test('la commande importe les extensions et les cartes depuis l\'API', function 
         ->and($charizard->number)->toBe('4')
         ->and($charizard->rarity)->toBe(CardRarity::RareHolo) // « Rare » + uniquement holo
         ->and($charizard->image)->toBe('https://assets.tcgdex.net/en/base/base1/4/high.webp');
+});
+
+test('l\'import récupère les noms français officiels', function () {
+    fakeTcgdex();
+
+    $this->artisan('catalog:import')->assertSuccessful();
+
+    expect(Set::sole()->name_fr)->toBe('Set de Base')
+        ->and(Card::where('external_id', 'base1-4')->value('name_fr'))->toBe('Dracaufeu')
+        ->and(Card::where('external_id', 'base1-4')->sole()->displayName())->toBe('Dracaufeu');
+});
+
+test('une extension absente en français est importée sans nom français', function () {
+    fakeTcgdex(frenchAvailable: false);
+
+    $this->artisan('catalog:import')->assertSuccessful();
+
+    expect(Set::sole()->name_fr)->toBeNull()
+        ->and(Card::whereNotNull('name_fr')->count())->toBe(0)
+        ->and(Card::where('external_id', 'base1-4')->sole()->displayName())->toBe('Charizard');
 });
 
 test('relancer l\'import met à jour sans créer de doublon', function () {

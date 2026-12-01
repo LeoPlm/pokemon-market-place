@@ -35,9 +35,9 @@ return [
         ],
     ],
 
-    // Catalogue de cartes : API publique TCGdex (gratuite, sans clé)
+    // Catalogue de cartes : API publique TCGdex (gratuite, sans clé). La langue (en, fr) est ajoutée par le client.
     'tcgdex' => [
-        'url' => env('TCGDEX_URL', 'https://api.tcgdex.net/v2/en'),
+        'url' => env('TCGDEX_URL', 'https://api.tcgdex.net/v2'),
         'timeout' => env('TCGDEX_TIMEOUT', 15),
     ],
 ];
