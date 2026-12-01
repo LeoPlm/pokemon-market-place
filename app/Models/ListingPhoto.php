@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ListingPhotoStorage;
 use Database\Factories\ListingPhotoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,5 +40,18 @@ class ListingPhoto extends Model
     public function listing(): BelongsTo
     {
         return $this->belongsTo(Listing::class);
+    }
+
+    /**
+     * Adresse publique de la photo, quel que soit le disque (local ou S3).
+     */
+    public function url(): string
+    {
+        return ListingPhotoStorage::disk()->url($this->path);
+    }
+
+    public function thumbnailUrl(): string
+    {
+        return ListingPhotoStorage::disk()->url(ListingPhotoStorage::thumbnailPath($this->path));
     }
 }

@@ -16,7 +16,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(CatalogSeeder::class);
 
-        User::factory()->create([
+        // Compte de test vendeur (Stripe simulé actif) : permet de publier des annonces
+        // avant que l'activation Stripe Connect existe (tâche n° 20)
+        User::factory()->seller()->create([
             'username' => 'test',
             'email' => 'test@example.com',
         ]);

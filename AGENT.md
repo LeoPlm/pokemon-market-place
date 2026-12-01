@@ -51,7 +51,7 @@ Chaque décision technique doit servir un de ces critères.
 | Front-end | **Blade** (rendu serveur) + **Tailwind CSS** + **Livewire** (filtres, formulaires, messagerie) + **Alpine.js** (petites interactions) |
 | Base de données | **MySQL 8** (décidé le 19/11/2026), jeu de caractères `utf8mb4` / `utf8mb4_unicode_ci`, moteur InnoDB |
 | Paiement | **Stripe Connect en mode test** (Checkout + séquestre + versements aux vendeurs) |
-| Catalogue | Import depuis l'**API publique TCGdex** (`api.tcgdex.net`, gratuite, sans clé) : commande `php artisan catalog:import` relançable + `CatalogSeeder` qui lit `database/data/catalog-gen1.json` (démo hors ligne). Décidé le 30/11/2026 : l'API Pokémon TCG (pokemontcg.io) initialement prévue est dépréciée (inscriptions fermées, arrêt le 1er mars 2027). 8 extensions : les 7 Gen 1 + Wizards Black Star Promos, noms en anglais |
+| Catalogue | Import depuis l'**API publique TCGdex** (`api.tcgdex.net`, gratuite, sans clé) : commande `php artisan catalog:import` relançable + `CatalogSeeder` qui lit `database/data/catalog-gen1.json` (démo hors ligne). Décidé le 30/11/2026 : l'API Pokémon TCG (pokemontcg.io) initialement prévue est dépréciée (inscriptions fermées, arrêt le 1er mars 2027). 8 extensions : les 7 Gen 1 + Wizards Black Star Promos. Noms anglais + **noms français** (`name_fr`, 01/12/2026) : officiels TCGdex quand ils existent, sinon déduits (`FrenchCardNames` : réédition Base Set 2, Pokémon des noms composés Gym). Le site affiche le français, la recherche accepte les deux |
 | Messagerie | **Polling Livewire** (`wire:poll`, ~5 s). Pas de WebSocket |
 | Emails | Mailpit en dev, SMTP en prod. Envoi via la queue |
 | Auth | Starter kit **Livewire** de Laravel (inscription, connexion, reset, vérif email). Sanctum pour l'API |
@@ -159,8 +159,8 @@ Entités et attributs du MCD (noms en français dans le MCD, tables et colonnes 
 
 | Entité MCD | Attributs | Table Laravel |
 |---|---|---|
-| **Extension** | id_extension, nom, date_sortie, logo, slug | `sets` |
-| **Carte** | id_carte, nom, numero, rarete, image, id_externe (id API TCG) | `cards` |
+| **Extension** | id_extension, nom, nom_fr, date_sortie, logo, slug | `sets` |
+| **Carte** | id_carte, nom, nom_fr, numero, rarete, image, id_externe (id TCGdex) | `cards` |
 | **Utilisateur** | id_utilisateur, pseudo, prenom, nom, adresse_mail, mot_de_passe, adresse, code_postal, ville, pays, date_inscription, role, date_verif_email, suspension, id_stripe, compte_active | `users` |
 | **Annonce** | id_annonce, description, date, prix, etat, edition, langue, gradee, organisme_grading, note_si_gradee, mode_envoi, statut | `listings` |
 | **Photo** | id_photo, chemin, position, date_ajout (2..8 par annonce) | `listing_photos` |

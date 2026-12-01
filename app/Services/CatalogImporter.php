@@ -34,6 +34,7 @@ class CatalogImporter
                     ['slug' => Str::slug($data['name'])],
                     [
                         'name' => $data['name'],
+                        'name_fr' => $data['name_fr'] ?? null,
                         'released_at' => $data['released_at'],
                         'logo' => $data['logo'],
                     ],
@@ -43,13 +44,14 @@ class CatalogImporter
                     'set_id' => $set->id,
                     'external_id' => $card['external_id'],
                     'name' => $card['name'],
+                    'name_fr' => $card['name_fr'] ?? null,
                     'number' => $card['number'],
                     'rarity' => $card['rarity'],
                     'image' => $card['image'],
                 ], $data['cards']);
 
                 // Upsert : INSERT, ou UPDATE si l'external_id existe déjà. Une seule requête par extension.
-                Card::upsert($rows, uniqueBy: ['external_id'], update: ['set_id', 'name', 'number', 'rarity', 'image']);
+                Card::upsert($rows, uniqueBy: ['external_id'], update: ['set_id', 'name', 'name_fr', 'number', 'rarity', 'image']);
 
                 $cardCount += count($rows);
             });

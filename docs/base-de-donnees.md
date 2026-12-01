@@ -46,7 +46,8 @@ Toutes les tables ont `created_at` et `updated_at`. Quand le MCD a une date de c
 | MCD | Colonne | Type |
 |---|---|---|
 | id_extension | id | bigint, PK |
-| nom | name | varchar |
+| nom | name | varchar (nom anglais, ex. « Base Set ») |
+| nom_fr | name_fr | varchar, nullable (ex. « Set de Base ») — ajouté le 01/12/2026 |
 | date_sortie | released_at | date, nullable |
 | logo | logo | varchar, nullable |
 | slug | slug | varchar, **unique** |
@@ -57,7 +58,8 @@ Toutes les tables ont `created_at` et `updated_at`. Quand le MCD a une date de c
 |---|---|---|
 | id_carte | id | PK |
 | *contenir* | set_id | FK → sets |
-| nom | name | varchar, indexé |
+| nom | name | varchar, indexé (nom anglais, ex. « Charizard ») |
+| nom_fr | name_fr | varchar, nullable, indexé (ex. « Dracaufeu ») — ajouté le 01/12/2026 |
 | numero | number | varchar(10) (unique avec set_id) |
 | rarete | rarity | varchar, indexé |
 | image | image | varchar, nullable |

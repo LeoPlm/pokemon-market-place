@@ -21,6 +21,7 @@ class Card extends Model
     protected $fillable = [
         'set_id',
         'name',
+        'name_fr',
         'number',
         'rarity',
         'image',
@@ -35,6 +36,23 @@ class Card extends Model
         return [
             'rarity' => CardRarity::class,
         ];
+    }
+
+    /**
+     * Nom affiché sur le site : le nom français s'il existe, sinon le nom anglais.
+     */
+    public function displayName(): string
+    {
+        return $this->name_fr ?? $this->name;
+    }
+
+    /**
+     * Image de la carte : « high » (grande, pour l'agrandissement) ou « low » (petite, pour les listes).
+     * TCGdex sert les deux tailles à la même adresse, seul le dernier segment change.
+     */
+    public function imageUrl(string $quality = 'high'): ?string
+    {
+        return $this->image ? str_replace('/high.webp', "/{$quality}.webp", $this->image) : null;
     }
 
     /**
