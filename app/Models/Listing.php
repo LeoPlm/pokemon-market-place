@@ -8,6 +8,7 @@ use App\Enums\GradingCompany;
 use App\Enums\Language;
 use App\Enums\ListingStatus;
 use App\Enums\ShippingMethod;
+use App\Exceptions\InvalidListingTransition;
 use Database\Factories\ListingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -60,6 +61,14 @@ class Listing extends Model
     }
 
     /**
+     * Prix affiché à la française : 1999 centimes → « 19,99 € ».
+     */
+    public function formattedPrice(): string
+    {
+        return number_format($this->price / 100, 2, ',', ' ').' €';
+    }
+
+    /**
      * Vendeur (« Publier »).
      *
      * @return BelongsTo<User, $this>
@@ -67,6 +76,35 @@ class Listing extends Model
     public function seller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'seller_id');
+    }
+
+    /**
+     * Seule porte d'entrée pour changer le statut d'une annonce (machine à états).
+     *
+     * @throws InvalidListingTransition
+     */
+    public function transitionTo(ListingStatus $status): void
+    {
+        $from = $this->status;
+
+        if (! $from->canTransitionTo($status)) {
+            throw InvalidListingTransition::between($from, $status);
+        }
+
+        // Mise à jour conditionnelle : « passe à $status SEULEMENT SI le statut en base est encore $from ».
+        // Si quelqu'un l'a changé entre-temps (un acheteur vient de réserver), aucune ligne n'est modifiée
+        $updated = static::query()
+            ->whereKey($this->id)
+            ->where('status', $from->value)
+            ->update(['status' => $status->value]);
+
+        if ($updated === 0) {
+            throw InvalidListingTransition::between($from, $status);
+        }
+
+        // On aligne l'objet PHP sur la base, sans toucher à ses autres attributs
+        $this->status = $status;
+        $this->syncOriginalAttribute('status');
     }
 
     /**

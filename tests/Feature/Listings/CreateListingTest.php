@@ -84,7 +84,7 @@ test('publier une annonce valide', function () {
     validListingForm($this->card)
         ->call('save')
         ->assertHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('listings.mine', absolute: false));
 
     $listing = Listing::sole();
 

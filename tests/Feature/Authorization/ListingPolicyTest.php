@@ -50,6 +50,18 @@ test('un vendeur suspendu peut encore retirer son annonce, mais plus la modifier
         ->and($seller->can('update', $listing))->toBeFalse();
 });
 
+test('remettre en vente : son annonce retirée, avec le droit de publier (RG-02)', function () {
+    $listing = Listing::factory()->withdrawn()->create();
+
+    expect($listing->seller->can('republish', $listing))->toBeTrue()
+        ->and(User::factory()->seller()->create()->can('republish', $listing))->toBeFalse()
+        ->and($listing->seller->can('republish', Listing::factory()->for($listing->seller, 'seller')->create()))->toBeFalse();
+
+    $listing->seller->suspend();
+
+    expect($listing->seller->can('republish', $listing))->toBeFalse();
+});
+
 test('une annonce masquée n\'est visible que de son vendeur et de l\'équipe', function () {
     $listing = Listing::factory()->hidden()->create();
 

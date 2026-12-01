@@ -7,6 +7,8 @@ use App\Enums\Edition;
 use App\Enums\GradingCompany;
 use App\Enums\Language;
 use App\Enums\ShippingMethod;
+use App\Models\Listing;
+use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -17,6 +19,11 @@ use Livewire\Form;
  */
 class ListingForm extends Form
 {
+    /** RG-08 : recto et verso au minimum, 8 photos au maximum. */
+    public const MIN_PHOTOS = 2;
+
+    public const MAX_PHOTOS = 8;
+
     public ?int $card_id = null;
 
     public bool $is_graded = false;
@@ -72,7 +79,7 @@ class ListingForm extends Form
             'description' => ['nullable', 'string', 'max:2000'],
 
             // RG-08 : 2 à 8 photos, JPEG / PNG / WebP, 5 Mo maximum chacune
-            'photos' => ['required', 'array', 'min:2', 'max:8'],
+            'photos' => ['required', 'array', 'min:'.self::MIN_PHOTOS, 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
         ];
     }
@@ -85,6 +92,61 @@ class ListingForm extends Form
     public function validateFields(array $fields): void
     {
         $this->validate(Arr::only($this->rules(), $fields));
+    }
+
+    /**
+     * Préremplit le formulaire avec une annonce existante (écran de modification).
+     */
+    public function fillFromListing(Listing $listing): void
+    {
+        $this->card_id = $listing->card_id;
+        $this->is_graded = $listing->is_graded;
+        $this->card_condition = $listing->card_condition?->value;
+        $this->grading_company = $listing->grading_company?->value;
+        $this->grade = $listing->grade;
+        $this->edition = $listing->edition->value;
+        $this->language = $listing->language->value;
+        // 1999 centimes → « 19.99 » : le format attendu par le champ et par la règle decimal:0,2
+        $this->price = number_format($listing->price / 100, 2, '.', '');
+        $this->shipping_method = $listing->shipping_method->value;
+        $this->description = $listing->description;
+    }
+
+    /**
+     * Règles de la modification : la carte ne change pas (changer de carte, c'est vendre un autre objet),
+     * et les photos gardées comptent avec les nouvelles dans le total de 2 à 8 (RG-08).
+     *
+     * @return array<string, mixed>
+     */
+    public function rulesForUpdate(int $keptPhotos): array
+    {
+        $rules = Arr::except($this->rules(), ['card_id']);
+
+        $rules['photos'] = ['array', function (string $attribute, mixed $value, Closure $fail) use ($keptPhotos) {
+            $total = $keptPhotos + count($value);
+
+            if ($total < self::MIN_PHOTOS || $total > self::MAX_PHOTOS) {
+                $fail("L'annonce doit garder de 2 à 8 photos (recto et verso au minimum) : elle en aurait {$total}.");
+            }
+        }];
+
+        return $rules;
+    }
+
+    /**
+     * RG-07 : en cochant ou décochant « gradée », on vide les champs qui deviennent cachés,
+     * sinon une valeur invisible bloquerait l'envoi (un état ET une note).
+     */
+    public function clearHiddenGradingFields(): void
+    {
+        if ($this->is_graded) {
+            $this->card_condition = null;
+        } else {
+            $this->grading_company = null;
+            $this->grade = null;
+        }
+
+        $this->resetErrorBag(['card_condition', 'grading_company', 'grade']);
     }
 
     /**

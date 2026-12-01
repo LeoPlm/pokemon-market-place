@@ -248,7 +248,7 @@ Ces CHECK ne sont créées que sous MySQL. Les tests en local tournent sur SQLit
 - 2 à 8 photos par annonce (RG-08) : une contrainte ne peut pas compter des lignes d'une autre table.
 - Une commande ne contient que des annonces d'un même vendeur (RG-18).
 - On ne note qu'une commande terminée, dans les 14 jours (RG-28).
-- Les transitions de statut autorisées (machine à états).
+- Les transitions de statut autorisées (machine à états). Pour les annonces : `ListingStatus::canTransitionTo()` liste les transitions, et `Listing::transitionTo()` refuse les autres. Il fait une mise à jour conditionnelle (`UPDATE … WHERE status = <statut lu>`) pour qu'un changement concurrent, par exemple une réservation entre-temps, ne soit jamais écrasé.
 
 ### Suppressions (ON DELETE)
 

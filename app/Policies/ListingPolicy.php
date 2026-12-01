@@ -51,6 +51,17 @@ class ListingPolicy
     }
 
     /**
+     * Remettre en vente une annonce retirée : c'est publier à nouveau, donc les mêmes conditions
+     * que create (compte actif, compte vendeur Stripe activé : RG-02), sur sa propre annonce.
+     */
+    public function republish(User $user, Listing $listing): bool
+    {
+        return $this->isSeller($user, $listing)
+            && $this->create($user)
+            && $listing->status === ListingStatus::Withdrawn;
+    }
+
+    /**
      * Acheter : compte actif hors équipe, annonce disponible, et jamais sa propre annonce.
      */
     public function buy(User $user, Listing $listing): bool
