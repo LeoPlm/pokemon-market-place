@@ -37,7 +37,7 @@
   </a>
 
   <header class="border-b border-zinc-200 bg-white">
-    <div class="mx-auto flex h-[72px] w-full max-w-page items-center gap-6 px-4 sm:px-6">
+    <div class="max-w-page mx-auto flex h-[72px] w-full items-center gap-6 px-4 sm:px-6">
       <a href="{{ route('home') }}" class="shrink-0" wire:navigate>
         <x-brand-logo />
       </a>
@@ -59,7 +59,7 @@
 
           <flux:dropdown position="bottom" align="end">
             <button type="button"
-              class="flex size-9 items-center justify-center rounded-full bg-brand-muted text-sm font-semibold text-brand hover:ring-2 hover:ring-brand/30"
+              class="bg-brand-muted text-brand hover:ring-brand/30 flex size-9 items-center justify-center rounded-full text-sm font-semibold hover:ring-2"
               aria-label="Menu du compte de {{ $user->username }}">
               {{ $user->initials() }}
             </button>
@@ -93,7 +93,8 @@
 
         <flux:menu class="min-w-56">
           @if ($canSell)
-            <flux:menu.item :href="route('listings.create')" icon="plus" wire:navigate>Vendre une carte</flux:menu.item>
+            <flux:menu.item :href="route('listings.create')" icon="plus" wire:navigate>Vendre une carte
+            </flux:menu.item>
           @endif
 
           @auth
@@ -126,7 +127,7 @@
 
   <footer class="bg-zinc-900 text-[13px] text-zinc-300">
     <div
-      class="mx-auto flex w-full max-w-page flex-col-reverse gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+      class="max-w-page mx-auto flex w-full flex-col-reverse gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
       <p>© {{ now()->year }} — {{ config('app.name') }}</p>
 
       <nav aria-label="Liens utiles">

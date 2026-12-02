@@ -4,12 +4,15 @@
 --}}
 <x-layouts.public>
   <section class="bg-brand-soft">
-    <div class="mx-auto flex w-full max-w-page flex-col items-center gap-6 px-4 py-20 text-center sm:px-6">
+    <div class="max-w-page mx-auto flex w-full flex-col items-center gap-6 px-4 py-20 text-center sm:px-6">
       <h1 class="text-3xl font-bold text-zinc-900 sm:text-5xl">Achetez et vendez vos cartes Pokémon 1ʳᵉ génération</h1>
       <p class="max-w-2xl text-lg text-zinc-500">
         Paiement sécurisé : votre argent est bloqué jusqu'à la réception de la carte.
       </p>
-      <flux:button :href="route('listings.create')" wire:navigate>Vendre une carte</flux:button>
+      {{-- Même règle que le header : un visiteur est invité à se connecter, un acheteur sans compte vendeur ne le voit pas --}}
+      @if (auth()->guest() || auth()->user()->can('create', App\Models\Listing::class))
+        <flux:button :href="route('listings.create')" wire:navigate>Vendre une carte</flux:button>
+      @endif
     </div>
   </section>
 </x-layouts.public>

@@ -13,7 +13,8 @@
   $title = $card->displayName() . ' — ' . $card->set->displayName() . ' ' . $card->number;
 @endphp
 
-<article {{ $attributes->class('group relative flex flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white transition hover:shadow-md') }}>
+<article
+  {{ $attributes->class('group relative flex flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white transition hover:shadow-md') }}>
   <div class="aspect-[14/15] bg-zinc-100">
     @if ($photo)
       <img src="{{ $photo->thumbnailUrl() }}" alt="Photo de l'annonce : {{ $title }}" loading="lazy"
@@ -36,7 +37,7 @@
     <p class="text-xs text-zinc-500">
       {{ $listing->conditionLabel() }} · {{ $listing->edition->label() }} · {{ $listing->language->shortLabel() }}
     </p>
-    <p class="font-display text-lg font-bold text-brand">{{ $listing->formattedPrice() }}</p>
+    <p class="font-display text-brand text-lg font-bold">{{ $listing->formattedPrice() }}</p>
     {{-- La note moyenne du vendeur (★ 4,8) s'ajoutera ici avec la notation (tâche n° 29) --}}
     <p class="text-xs text-zinc-500">{{ $listing->seller->username }}</p>
   </div>
