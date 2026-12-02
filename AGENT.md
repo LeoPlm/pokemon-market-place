@@ -142,7 +142,7 @@ Les valeurs marquées *(paramétrable)* vont en **configuration** (ex. `config/m
 
 ### Cycles de vie
 Toute transition de statut absente du schéma est **refusée côté serveur** (implémenter une machine à états explicite, testée).
-- **Annonce** : disponible (publiée) → réservée (30 min) → vendue ; disponible → retirée ; masquée (modération) ; réservée → disponible si paiement échoué ou expiré.
+- **Annonce** : disponible (publiée) → réservée (30 min) → vendue ; disponible → retirée → disponible (remise en vente par le vendeur, mêmes droits que publier) ; disponible ou réservée → masquée (modération) → disponible ; réservée → disponible si paiement échoué ou expiré. Vendue est un état final. Machine à états : `ListingStatus::canTransitionTo()` + `Listing::transitionTo()`.
 - **Commande** : naît **quand le paiement est validé** (webhook), ses annonces passent « vendue ». Payée → expédiée → terminée (fonds versés) ; payée → annulée / remboursée (vendeur annule ou délai de 5 j dépassé) ; expédiée → en litige → remboursée **ou** terminée.
 - Les fonds ne quittent la plateforme que vers le vendeur (terminée) ou vers l'acheteur (remboursée).
 - Chaque transition est **tracée** (date, auteur).

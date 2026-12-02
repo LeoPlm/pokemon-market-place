@@ -25,4 +25,14 @@ Volt::route('annonces/creer', 'listings.create')
     ->middleware(['auth', 'verified', 'can:create,'.Listing::class])
     ->name('listings.create');
 
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Mes annonces : la page ne montre que les annonces du vendeur connecté, chaque action passe par la policy
+    Volt::route('mes-annonces', 'listings.mine')->name('listings.mine');
+
+    // Modifier : son annonce, tant qu'elle est disponible (RG-10). Le contrôle ListingPolicy::update est
+    // dans mount() du composant : avec Volt::route, l'annonce n'est chargée qu'à ce moment-là. Un middleware
+    // can:update,listing recevrait encore l'id brut (« 12 ») au lieu de l'annonce, et refuserait tout.
+    Volt::route('annonces/{listing}/modifier', 'listings.edit')->name('listings.edit');
+});
+
 require __DIR__.'/auth.php';

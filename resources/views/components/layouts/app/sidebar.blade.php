@@ -21,6 +21,12 @@
           <flux:navlist.item icon="plus" :href="route('listings.create')"
             :current="request()->routeIs('listings.create')" wire:navigate>Vendre une carte</flux:navlist.item>
         @endcan
+        {{-- Aussi pour un vendeur qui ne peut plus publier (suspendu…) : il doit pouvoir retirer ses annonces --}}
+        @if (auth()->user()->can('create', App\Models\Listing::class) || auth()->user()->listings()->exists())
+          <flux:navlist.item icon="rectangle-stack" :href="route('listings.mine')"
+            :current="request()->routeIs('listings.mine', 'listings.edit')" wire:navigate>Mes annonces
+          </flux:navlist.item>
+        @endif
       </flux:navlist.group>
     </flux:navlist>
 

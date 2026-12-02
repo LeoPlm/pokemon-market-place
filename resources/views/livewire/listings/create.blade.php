@@ -1,11 +1,6 @@
 <?php
 
 use App\Actions\Listings\CreateListing;
-use App\Enums\CardCondition;
-use App\Enums\Edition;
-use App\Enums\GradingCompany;
-use App\Enums\Language;
-use App\Enums\ShippingMethod;
 use App\Livewire\Forms\ListingForm;
 use App\Models\Card;
 use App\Models\Listing;
@@ -108,17 +103,9 @@ new class extends Component {
         // Le message d'erreur d'un champ disparaît dès que l'utilisateur le corrige
         $this->resetErrorBag($property);
 
-        // RG-07 : en cochant ou décochant « gradée », on vide les champs qui deviennent cachés,
-        // sinon une valeur invisible bloquerait l'envoi (un état ET une note)
+        // RG-07 : les champs devenus cachés sont vidés (voir ListingForm)
         if ($property === 'form.is_graded') {
-            if ($this->form->is_graded) {
-                $this->form->card_condition = null;
-            } else {
-                $this->form->grading_company = null;
-                $this->form->grade = null;
-            }
-
-            $this->resetErrorBag(['form.card_condition', 'form.grading_company', 'form.grade']);
+            $this->form->clearHiddenGradingFields();
         }
     }
 
@@ -134,8 +121,8 @@ new class extends Component {
 
         session()->flash('status', 'Votre annonce est publiée.');
 
-        // La fiche annonce (tâche n° 18) n'existe pas encore : retour au tableau de bord
-        $this->redirect(route('dashboard', absolute: false), navigate: true);
+        // La fiche annonce (tâche n° 18) n'existe pas encore : retour à la liste « Mes annonces »
+        $this->redirect(route('listings.mine', absolute: false), navigate: true);
     }
 }; ?>
 
@@ -220,42 +207,7 @@ new class extends Component {
 
     {{-- Étape 2 : l'exemplaire (RG-05 à RG-07) --}}
     @if ($step === 2)
-      <flux:checkbox wire:model.live="form.is_graded" label="Carte gradée (PSA, CGC…)" />
-
-      @if ($form->is_graded)
-        <div class="grid gap-4 sm:grid-cols-2">
-          <flux:select wire:model.live="form.grading_company" label="Organisme de gradation">
-            <flux:select.option value="">Choisir…</flux:select.option>
-            @foreach (GradingCompany::cases() as $company)
-              <flux:select.option value="{{ $company->value }}">{{ $company->label() }}</flux:select.option>
-            @endforeach
-          </flux:select>
-          <flux:input wire:model.blur="form.grade" label="Note" type="number" min="1" max="10"
-            step="0.5" />
-        </div>
-      @else
-        <flux:select wire:model.live="form.card_condition" label="État">
-          <flux:select.option value="">Choisir…</flux:select.option>
-          @foreach (CardCondition::cases() as $condition)
-            <flux:select.option value="{{ $condition->value }}">{{ $condition->label() }}</flux:select.option>
-          @endforeach
-        </flux:select>
-      @endif
-
-      <div class="grid gap-4 sm:grid-cols-2">
-        <flux:select wire:model.live="form.edition" label="Édition">
-          <flux:select.option value="">Choisir…</flux:select.option>
-          @foreach (Edition::cases() as $edition)
-            <flux:select.option value="{{ $edition->value }}">{{ $edition->label() }}</flux:select.option>
-          @endforeach
-        </flux:select>
-        <flux:select wire:model.live="form.language" label="Langue">
-          <flux:select.option value="">Choisir…</flux:select.option>
-          @foreach (Language::cases() as $language)
-            <flux:select.option value="{{ $language->value }}">{{ $language->label() }}</flux:select.option>
-          @endforeach
-        </flux:select>
-      </div>
+      @include('partials.listings.copy-fields')
     @endif
 
     {{-- Étape 3 : les photos (RG-08) --}}
@@ -296,16 +248,7 @@ new class extends Component {
 
     {{-- Étape 4 : prix et envoi (RG-09) --}}
     @if ($step === 4)
-      <flux:input wire:model.blur="form.price" label="Prix (€)" type="number" min="1" max="10000"
-        step="0.01" placeholder="12.50" />
-      <flux:select wire:model.live="form.shipping_method" label="Mode d'envoi">
-        <flux:select.option value="">Choisir…</flux:select.option>
-        @foreach (ShippingMethod::cases() as $method)
-          <flux:select.option value="{{ $method->value }}">{{ $method->label() }}</flux:select.option>
-        @endforeach
-      </flux:select>
-      <flux:textarea wire:model="form.description" label="Description (facultatif)" rows="4"
-        placeholder="Défauts visibles, provenance… (2 000 caractères maximum)" />
+      @include('partials.listings.sale-fields')
     @endif
 
     <div class="flex justify-between">
