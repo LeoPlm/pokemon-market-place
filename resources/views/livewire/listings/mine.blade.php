@@ -167,11 +167,7 @@ new class extends Component {
               </div>
             </flux:table.cell>
             <flux:table.cell>
-              @if ($listing->is_graded)
-                {{ $listing->grading_company?->label() }} {{ $listing->grade }}
-              @else
-                {{ $listing->card_condition?->label() }}
-              @endif
+              {{ $listing->conditionLabel() }}
               <span class="block text-sm text-zinc-500">{{ $listing->edition->label() }} ·
                 {{ $listing->language->label() }}</span>
             </flux:table.cell>

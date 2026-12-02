@@ -27,4 +27,12 @@ enum Language: string
             self::Other => 'Autre',
         };
     }
+
+    /**
+     * Forme courte pour les cartes d'annonce : « FR », « EN », « JA »… (« Autre » reste en toutes lettres).
+     */
+    public function shortLabel(): string
+    {
+        return $this === self::Other ? $this->label() : strtoupper($this->value);
+    }
 }
