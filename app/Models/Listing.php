@@ -69,6 +69,23 @@ class Listing extends Model
     }
 
     /**
+     * L'état affiché de l'exemplaire : la note remplace l'état pour une carte gradée (RG-07).
+     * « Très bon état », ou « PSA 9 », « BGS 9,5 ».
+     */
+    public function conditionLabel(): string
+    {
+        if (! $this->is_graded) {
+            return $this->card_condition?->label() ?? '';
+        }
+
+        // « 9.0 » → « 9 », « 9.5 » → « 9,5 ». number_format garantit le point décimal avant de retirer
+        // les zéros de fin : sans lui, rtrim transformerait une note « 10 » en « 1 ».
+        $grade = str_replace('.', ',', rtrim(rtrim(number_format((float) $this->grade, 1, '.', ''), '0'), '.'));
+
+        return trim($this->grading_company?->label().' '.$grade);
+    }
+
+    /**
      * Vendeur (« Publier »).
      *
      * @return BelongsTo<User, $this>

@@ -1,0 +1,152 @@
+{{--
+  Layout des pages publiques (visiteurs et connectés) : header, contenu, footer (maquettes Figma, piste C).
+  Utilisation : <x-layouts.public title="Recherche"> … </x-layouts.public>
+  ou, pour un composant Livewire plein écran : #[Layout('components.layouts.public')].
+--}}
+@props(['title' => null])
+
+@php
+  $user = auth()->user();
+  // Mêmes conditions que la barre latérale de l'espace connecté
+  $canSell = $user === null || $user->can('create', App\Models\Listing::class);
+  $hasListings = $user !== null && ($user->can('create', App\Models\Listing::class) || $user->listings()->exists());
+
+  // Liens du footer : chaque page s'active d'elle-même dès que sa route existe (pages légales, FAQ : tâche n° 35)
+  $footerLinks = [
+      'Comment ça marche' => 'how-it-works',
+      'FAQ' => 'faq',
+      'Contact SAV' => 'contact',
+      'CGU' => 'legal.terms',
+      'CGV' => 'legal.sales',
+      'Mentions légales' => 'legal.notice',
+  ];
+@endphp
+
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
+<head>
+  @include('partials.head', ['title' => $title, 'lightOnly' => true])
+</head>
+
+<body class="flex min-h-screen flex-col bg-white font-sans text-zinc-900 antialiased">
+  {{-- Accessibilité : au clavier, la première touche Tab propose de sauter directement au contenu --}}
+  <a href="#contenu"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:shadow">
+    Aller au contenu
+  </a>
+
+  <header class="border-b border-zinc-200 bg-white">
+    <div class="max-w-page mx-auto flex h-[72px] w-full items-center gap-6 px-4 sm:px-6">
+      <a href="{{ route('home') }}" class="shrink-0" wire:navigate>
+        <x-brand-logo />
+      </a>
+
+      {{-- Emplacement de la barre de recherche du header (ajoutée par la page de recherche) --}}
+      <div class="hidden flex-1 md:block">{{ $search ?? '' }}</div>
+      <div class="flex-1 md:hidden"></div>
+
+      {{-- Desktop --}}
+      <nav aria-label="Navigation principale" class="hidden items-center gap-6 text-sm font-semibold md:flex">
+        @if ($canSell)
+          <a href="{{ route('listings.create') }}" class="hover:text-brand" wire:navigate>Vendre une carte</a>
+        @endif
+
+        @auth
+          @if ($hasListings)
+            <a href="{{ route('listings.mine') }}" class="hover:text-brand" wire:navigate>Mes annonces</a>
+          @endif
+
+          <flux:dropdown position="bottom" align="end">
+            <button type="button"
+              class="bg-brand-muted text-brand hover:ring-brand/30 flex size-9 items-center justify-center rounded-full text-sm font-semibold hover:ring-2"
+              aria-label="Menu du compte de {{ $user->username }}">
+              {{ $user->initials() }}
+            </button>
+
+            <flux:menu class="min-w-56">
+              <div class="px-2 py-1.5 text-sm">
+                <p class="font-semibold">{{ $user->username }}</p>
+                <p class="truncate text-xs text-zinc-500">{{ $user->email }}</p>
+              </div>
+              <flux:menu.separator />
+              <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>
+              <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
+              <flux:menu.separator />
+              <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
+                  Se déconnecter
+                </flux:menu.item>
+              </form>
+            </flux:menu>
+          </flux:dropdown>
+        @else
+          <a href="{{ route('login') }}" class="hover:text-brand" wire:navigate>Connexion</a>
+          <flux:button :href="route('register')" variant="primary" size="sm" wire:navigate>Inscription</flux:button>
+        @endauth
+      </nav>
+
+      {{-- Mobile : tout passe dans un menu déroulant --}}
+      <flux:dropdown position="bottom" align="end" class="md:hidden">
+        <flux:button variant="ghost" icon-trailing="bars-3">Menu</flux:button>
+
+        <flux:menu class="min-w-56">
+          @if ($canSell)
+            <flux:menu.item :href="route('listings.create')" icon="plus" wire:navigate>Vendre une carte
+            </flux:menu.item>
+          @endif
+
+          @auth
+            @if ($hasListings)
+              <flux:menu.item :href="route('listings.mine')" icon="rectangle-stack" wire:navigate>Mes annonces
+              </flux:menu.item>
+            @endif
+            <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>
+            <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
+            <flux:menu.separator />
+            <form method="POST" action="{{ route('logout') }}">
+              @csrf
+              <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
+                Se déconnecter
+              </flux:menu.item>
+            </form>
+          @else
+            <flux:menu.item :href="route('login')" icon="arrow-right-end-on-rectangle" wire:navigate>Connexion
+            </flux:menu.item>
+            <flux:menu.item :href="route('register')" icon="user-plus" wire:navigate>Inscription</flux:menu.item>
+          @endauth
+        </flux:menu>
+      </flux:dropdown>
+    </div>
+  </header>
+
+  <main id="contenu" class="flex-1">
+    {{ $slot }}
+  </main>
+
+  <footer class="bg-zinc-900 text-[13px] text-zinc-300">
+    <div
+      class="max-w-page mx-auto flex w-full flex-col-reverse gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
+      <p>© {{ now()->year }} — {{ config('app.name') }}</p>
+
+      <nav aria-label="Liens utiles">
+        <ul class="flex flex-wrap gap-x-6 gap-y-2">
+          @foreach ($footerLinks as $label => $routeName)
+            <li>
+              @if (Route::has($routeName))
+                <a href="{{ route($routeName) }}" class="hover:text-white">{{ $label }}</a>
+              @else
+                <span>{{ $label }}</span>
+              @endif
+            </li>
+          @endforeach
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  @fluxScripts
+</body>
+
+</html>

@@ -215,6 +215,20 @@ Astuce : `get_metadata` sur une page entière dépasse la taille maximale de ré
 - Titres **Space Grotesk**, texte **Inter**
 - Reporter tous les tokens dans la config Tailwind (couleurs, polices, espacements, rayons, ombres). Ne pas inventer de couleurs hors palette.
 
+**Design system en place (tâche n° 10)** : à réutiliser, ne pas recréer.
+- **Tokens** dans `resources/css/app.css` (`@theme` de Tailwind 4) :
+  - `brand` (sarcelle), `brand-hover`, `brand-soft` (fonds de section), `brand-muted` (pastilles), `highlight` (ambre) ;
+  - polices `font-sans` (Inter) et `font-display` (Space Grotesk, titres et prix) ; largeur de contenu `max-w-page` (1200 px).
+- **Neutres** : la palette `zinc` est remplacée par les valeurs `slate`, et l'`accent` de Flux vaut `brand`. Les composants Flux (boutons, champs, cases, menus, modales, pagination, badges) suivent donc la piste C sans réécriture.
+- **Layouts** :
+  - `x-layouts.public` pour les pages publiques : header (avec un slot `search`), footer, toujours en mode clair. Pour un composant Livewire, `#[Layout('components.layouts.public')]` ;
+  - `x-layouts.app` (barre latérale) pour l'espace connecté ;
+  - les liens du footer s'activent dès que leur route existe : `how-it-works`, `faq`, `contact`, `legal.terms`, `legal.sales`, `legal.notice`.
+- **Composants** :
+  - `x-brand-logo` ;
+  - `x-listing-card :listing :href`, la carte d'annonce. Charger `card.set`, `seller` et `photos` à l'avance.
+- **Affichage** : `Listing::formattedPrice()` (« 19,99 € »), `Listing::conditionLabel()` (état ou « PSA 9,5 »), `Language::shortLabel()` (« FR »), `label()` et `color()` des enums.
+
 Node ids Figma par écran (format `x:y` pour l'API, `x-y` dans les URLs) :
 
 | Écran | Maquette desktop (1440) | Maquette mobile (390) | Wireframe desktop | Wireframe mobile |
