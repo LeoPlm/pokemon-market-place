@@ -4,7 +4,6 @@ use App\Actions\Listings\CreateListing;
 use App\Livewire\Forms\ListingForm;
 use App\Models\Card;
 use App\Models\Listing;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Volt\Component;
@@ -47,22 +46,12 @@ new class extends Component {
     #[Computed]
     public function cards(): Collection
     {
-        $words = preg_split('/\s+/', trim($this->cardSearch), -1, PREG_SPLIT_NO_EMPTY);
-
-        if ($words === [] || mb_strlen(trim($this->cardSearch)) < 2) {
+        if (mb_strlen(trim($this->cardSearch)) < 2) {
             return collect();
         }
 
-        $query = Card::query()->with('set');
-
-        foreach ($words as $word) {
-            // % et _ sont des jokers en SQL : on les échappe pour chercher le caractère lui-même
-            $like = '%' . addcslashes($word, '%_\\') . '%';
-
-            $query->where(fn(Builder $q) => $q->where('name', 'like', $like)->orWhere('name_fr', 'like', $like)->orWhereHas('set', fn(Builder $set) => $set->where('name', 'like', $like)->orWhere('name_fr', 'like', $like)));
-        }
-
-        return $query->orderByRaw('coalesce(name_fr, name)')->limit(10)->get();
+        // Card::scopeSearch : la même recherche que la page de recherche d'annonces
+        return Card::query()->with('set')->search($this->cardSearch)->orderByRaw('coalesce(name_fr, name)')->limit(10)->get();
     }
 
     #[Computed]

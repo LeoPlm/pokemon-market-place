@@ -9,6 +9,13 @@
       <p class="max-w-2xl text-lg text-zinc-500">
         Paiement sécurisé : votre argent est bloqué jusqu'à la réception de la carte.
       </p>
+      <form action="{{ route('search') }}" method="GET" role="search" class="flex w-full max-w-xl gap-3">
+        <label for="hero-search" class="sr-only">Rechercher une carte</label>
+        <flux:input id="hero-search" name="q" type="search" placeholder="Dracaufeu, Set de Base, Team Rocket…"
+          class="flex-1" />
+        <flux:button type="submit" variant="primary">Rechercher</flux:button>
+      </form>
+
       {{-- Même règle que le header : un visiteur est invité à se connecter, un acheteur sans compte vendeur ne le voit pas --}}
       @if (auth()->guest() || auth()->user()->can('create', App\Models\Listing::class))
         <flux:button :href="route('listings.create')" wire:navigate>Vendre une carte</flux:button>

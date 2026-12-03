@@ -6,6 +6,9 @@ use Livewire\Volt\Volt;
 
 Route::view('/', 'home')->name('home');
 
+// Recherche d'annonces : publique, visiteurs compris (US-02). Les filtres sont dans l'URL (?q=…&etats[]=…).
+Volt::route('recherche', 'listings.search')->name('search');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');

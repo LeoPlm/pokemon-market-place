@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CardRarity;
 use Database\Factories\CardFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +54,32 @@ class Card extends Model
     public function imageUrl(string $quality = 'high'): ?string
     {
         return $this->image ? str_replace('/high.webp', "/{$quality}.webp", $this->image) : null;
+    }
+
+    /**
+     * Recherche texte (scope Eloquent, appelé avec Card::query()->search('…')) : chaque mot tapé doit se
+     * retrouver dans le nom de la carte ou de son extension, en français ou en anglais.
+     * « dracaufeu set de base » et « charizard base » trouvent la même carte.
+     * Partagée par l'autocomplétion de la création d'annonce et par la page de recherche.
+     *
+     * @param  Builder<Card>  $query
+     */
+    public function scopeSearch(Builder $query, string $text): void
+    {
+        $words = preg_split('/\s+/', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($words as $word) {
+            // % et _ sont des jokers en SQL : on les échappe pour chercher le caractère lui-même.
+            // La valeur passe en paramètre lié (binding) : jamais concaténée dans le SQL.
+            $like = '%'.addcslashes($word, '%_\\').'%';
+
+            $query->where(fn (Builder $card) => $card
+                ->where('name', 'like', $like)
+                ->orWhere('name_fr', 'like', $like)
+                ->orWhereHas('set', fn (Builder $set) => $set
+                    ->where('name', 'like', $like)
+                    ->orWhere('name_fr', 'like', $like)));
+        }
     }
 
     /**

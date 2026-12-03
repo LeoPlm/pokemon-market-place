@@ -77,6 +77,11 @@
   }
 }
 
+/* Alpine : un élément x-cloak reste caché tant qu'Alpine n'a pas démarré (pas de clignotement au chargement) */
+[x-cloak] {
+  display: none !important;
+}
+
 [data-flux-field] {
   @apply grid gap-2;
 }
