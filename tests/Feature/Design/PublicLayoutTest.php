@@ -31,9 +31,10 @@ test('un vendeur voit Vendre une carte, Mes annonces et son menu de compte', fun
         ->assertDontSee(route('register'));
 });
 
-test('un acheteur sans compte vendeur ne voit pas Vendre une carte', function () {
+test('un acheteur sans compte vendeur est conduit vers l\'activation de son compte vendeur', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('home'))
+        ->assertSee(route('settings.seller'))
         ->assertDontSee(route('listings.create'))
         ->assertDontSee(route('listings.mine'));
 });

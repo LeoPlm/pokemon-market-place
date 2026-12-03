@@ -17,10 +17,12 @@
       <flux:navlist.group heading="Plateforme" class="grid">
         <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
           wire:navigate>Tableau de bord</flux:navlist.item>
-        @can('create', App\Models\Listing::class)
-          <flux:navlist.item icon="plus" :href="route('listings.create')"
-            :current="request()->routeIs('listings.create')" wire:navigate>Vendre une carte</flux:navlist.item>
-        @endcan
+        {{-- Vendeur activé : le formulaire. Acheteur : l'activation de son compte vendeur (RG-02) --}}
+        @if (auth()->user()->canTrade())
+          @php($sellRoute = auth()->user()->can('create', App\Models\Listing::class) ? 'listings.create' : 'settings.seller')
+          <flux:navlist.item icon="plus" :href="route($sellRoute)" :current="request()->routeIs($sellRoute)"
+            wire:navigate>Vendre une carte</flux:navlist.item>
+        @endif
         {{-- Aussi pour un vendeur qui ne peut plus publier (suspendu…) : il doit pouvoir retirer ses annonces --}}
         @if (auth()->user()->can('create', App\Models\Listing::class) || auth()->user()->listings()->exists())
           <flux:navlist.item icon="rectangle-stack" :href="route('listings.mine')"

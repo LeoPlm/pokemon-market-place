@@ -16,9 +16,10 @@
         <flux:button type="submit" variant="primary">Rechercher</flux:button>
       </form>
 
-      {{-- Même règle que le header : un visiteur est invité à se connecter, un acheteur sans compte vendeur ne le voit pas --}}
-      @if (auth()->guest() || auth()->user()->can('create', App\Models\Listing::class))
-        <flux:button :href="route('listings.create')" wire:navigate>Vendre une carte</flux:button>
+      {{-- Même règle que le header : un visiteur est invité à se connecter, un acheteur va activer son compte vendeur --}}
+      @if (auth()->guest() || auth()->user()->canTrade())
+        @php($sellRoute = auth()->check() && auth()->user()->cannot('create', App\Models\Listing::class) ? 'settings.seller' : 'listings.create')
+        <flux:button :href="route($sellRoute)" wire:navigate>Vendre une carte</flux:button>
       @endif
     </div>
   </section>

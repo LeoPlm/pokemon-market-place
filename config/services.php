@@ -40,4 +40,12 @@ return [
         'url' => env('TCGDEX_URL', 'https://api.tcgdex.net/v2'),
         'timeout' => env('TCGDEX_TIMEOUT', 15),
     ],
+
+    // Paiement : Stripe Connect en mode test. Les clés viennent uniquement du .env (jamais du dépôt, AGENT.md §8).
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),                       // clé publique pk_test_…
+        'secret' => env('STRIPE_SECRET'),                 // clé secrète sk_test_… : côté serveur uniquement
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'), // whsec_… : vérification de signature (tâche n° 22)
+        'connect_country' => env('STRIPE_CONNECT_COUNTRY', 'FR'), // pays des comptes vendeurs
+    ],
 ];

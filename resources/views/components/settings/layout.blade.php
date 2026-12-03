@@ -4,6 +4,7 @@
       <flux:navlist.item href="{{ route('settings.profile') }}" wire:navigate>Profil</flux:navlist.item>
       <flux:navlist.item href="{{ route('settings.password') }}" wire:navigate>Mot de passe</flux:navlist.item>
       <flux:navlist.item href="{{ route('settings.appearance') }}" wire:navigate>Apparence</flux:navlist.item>
+      <flux:navlist.item href="{{ route('settings.seller') }}" wire:navigate>Compte vendeur</flux:navlist.item>
     </flux:navlist>
   </div>
 

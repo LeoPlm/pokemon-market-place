@@ -7,8 +7,13 @@
 
 @php
   $user = auth()->user();
-  // Mêmes conditions que la barre latérale de l'espace connecté
-  $canSell = $user === null || $user->can('create', App\Models\Listing::class);
+  // Mêmes conditions que la barre latérale de l'espace connecté. « Vendre une carte » : un vendeur activé va au
+  // formulaire ; un acheteur sans compte vendeur va d'abord l'activer (RG-02) ; un visiteur sera invité à se connecter.
+  $canSell = $user === null || $user->canTrade();
+  $sellUrl =
+      $user === null || $user->can('create', App\Models\Listing::class)
+          ? route('listings.create')
+          : route('settings.seller');
   $hasListings = $user !== null && ($user->can('create', App\Models\Listing::class) || $user->listings()->exists());
 
   // Liens du footer : chaque page s'active d'elle-même dès que sa route existe (pages légales, FAQ : tâche n° 35)
@@ -51,7 +56,7 @@
       {{-- Desktop --}}
       <nav aria-label="Navigation principale" class="hidden items-center gap-6 text-sm font-semibold md:flex">
         @if ($canSell)
-          <a href="{{ route('listings.create') }}" class="hover:text-brand" wire:navigate>Vendre une carte</a>
+          <a href="{{ $sellUrl }}" class="hover:text-brand" wire:navigate>Vendre une carte</a>
         @endif
 
         @auth
@@ -95,7 +100,7 @@
 
         <flux:menu class="min-w-56">
           @if ($canSell)
-            <flux:menu.item :href="route('listings.create')" icon="plus" wire:navigate>Vendre une carte
+            <flux:menu.item :href="$sellUrl" icon="plus" wire:navigate>Vendre une carte
             </flux:menu.item>
           @endif
 

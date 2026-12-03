@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SellerOnboardingController;
 use App\Models\Listing;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -34,6 +35,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // dans mount() du composant : avec Volt::route, l'annonce n'est chargée qu'à ce moment-là. Un middleware
     // can:update,listing recevrait encore l'id brut (« 12 ») au lieu de l'annonce, et refuserait tout.
     Volt::route('annonces/{listing}/modifier', 'listings.edit')->name('listings.edit');
+
+    // Compte vendeur Stripe Connect (RG-02, tâche n° 20) : page d'activation, puis les deux adresses
+    // où Stripe renvoie le vendeur après son inscription (return_url) ou quand le lien a expiré (refresh_url)
+    Volt::route('settings/seller', 'settings.seller')->name('settings.seller');
+    Route::get('settings/seller/return', [SellerOnboardingController::class, 'returned'])->name('seller.onboarding.return');
+    Route::get('settings/seller/refresh', [SellerOnboardingController::class, 'refresh'])->name('seller.onboarding.refresh');
 });
 
 require __DIR__.'/auth.php';
