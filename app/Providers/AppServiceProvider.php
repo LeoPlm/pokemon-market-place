@@ -30,5 +30,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Back office : réservé à l'équipe, et pas à un membre suspendu
         Gate::define('access-backoffice', fn (User $user) => $user->canModerate());
+
+        // Activer son compte vendeur Stripe (RG-02) : compte actif (email vérifié, non suspendu) et hors équipe
+        Gate::define('become-seller', fn (User $user) => $user->canTrade());
     }
 }

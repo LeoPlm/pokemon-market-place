@@ -29,5 +29,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Aucun test n'appelle le vrai Stripe : sans clé, un appel oublié échoue au lieu de partir sur le réseau -->
+        <env name="STRIPE_SECRET" value=""/>
     </php>
 </phpunit>
