@@ -42,8 +42,10 @@
         <x-brand-logo />
       </a>
 
-      {{-- Emplacement de la barre de recherche du header (ajoutée par la page de recherche) --}}
-      <div class="hidden flex-1 md:block">{{ $search ?? '' }}</div>
+      {{-- Barre de recherche : dans le header sur desktop, sur une seconde ligne en mobile (plus bas) --}}
+      <div class="hidden flex-1 md:block">
+        @include('partials.search-bar', ['id' => 'header-search'])
+      </div>
       <div class="flex-1 md:hidden"></div>
 
       {{-- Desktop --}}
@@ -118,6 +120,10 @@
           @endauth
         </flux:menu>
       </flux:dropdown>
+    </div>
+
+    <div class="border-t border-zinc-200 px-4 py-2 md:hidden">
+      @include('partials.search-bar', ['id' => 'mobile-search'])
     </div>
   </header>
 

@@ -221,7 +221,7 @@ Astuce : `get_metadata` sur une page entière dépasse la taille maximale de ré
   - polices `font-sans` (Inter) et `font-display` (Space Grotesk, titres et prix) ; largeur de contenu `max-w-page` (1200 px).
 - **Neutres** : la palette `zinc` est remplacée par les valeurs `slate`, et l'`accent` de Flux vaut `brand`. Les composants Flux (boutons, champs, cases, menus, modales, pagination, badges) suivent donc la piste C sans réécriture.
 - **Layouts** :
-  - `x-layouts.public` pour les pages publiques : header (avec un slot `search`), footer, toujours en mode clair. Pour un composant Livewire, `#[Layout('components.layouts.public')]` ;
+  - `x-layouts.public` pour les pages publiques : header (avec la barre de recherche `partials/search-bar`, un formulaire GET vers `/recherche?q=`), footer, toujours en mode clair. Pour un composant Livewire, `#[Layout('components.layouts.public')]` ;
   - `x-layouts.app` (barre latérale) pour l'espace connecté ;
   - les liens du footer s'activent dès que leur route existe : `how-it-works`, `faq`, `contact`, `legal.terms`, `legal.sales`, `legal.notice`.
 - **Composants** :
