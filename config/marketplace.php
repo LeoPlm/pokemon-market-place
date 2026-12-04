@@ -21,4 +21,24 @@ return [
         'quality' => 82,
     ],
 
+    /*
+     * Montants en centimes (entiers), lus par App\Services\OrderPricing : le seul endroit qui calcule de l'argent.
+     */
+    'fees' => [
+        // RG-14 : frais de protection acheteur = part fixe + pourcentage du prix des cartes.
+        // Le pourcentage est en points de base (500 = 5 %) pour rester en nombres entiers, sans float.
+        'protection_fixed' => (int) env('PROTECTION_FEE_FIXED', 70),
+        'protection_rate' => (int) env('PROTECTION_FEE_RATE', 500),
+    ],
+
+    'shipping' => [
+        // RG-15 : frais de port forfaitaires, payés une fois par commande
+        'rates' => [
+            'tracked_letter' => (int) env('SHIPPING_TRACKED_LETTER', 200),
+            'insured_parcel' => (int) env('SHIPPING_INSURED_PARCEL', 600),
+        ],
+        // RG-15 : au-delà de ce total de cartes, le colis suivi assuré est obligatoire (100 €)
+        'insured_threshold' => (int) env('SHIPPING_INSURED_THRESHOLD', 10000),
+    ],
+
 ];

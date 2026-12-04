@@ -160,7 +160,8 @@ new class extends Component {
                     class="h-14 w-10 rounded object-cover">
                 @endif
                 <div>
-                  <p class="font-medium">{{ $listing->card->displayName() }}</p>
+                  <a href="{{ $listing->url() }}" class="hover:text-brand font-medium"
+                    wire:navigate>{{ $listing->card->displayName() }}</a>
                   <p class="text-sm text-zinc-500">{{ $listing->card->set->displayName() }} · n°
                     {{ $listing->card->number }}</p>
                 </div>

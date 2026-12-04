@@ -226,8 +226,10 @@ Astuce : `get_metadata` sur une page entière dépasse la taille maximale de ré
   - les liens du footer s'activent dès que leur route existe : `how-it-works`, `faq`, `contact`, `legal.terms`, `legal.sales`, `legal.notice`.
 - **Composants** :
   - `x-brand-logo` ;
-  - `x-listing-card :listing :href`, la carte d'annonce. Charger `card.set`, `seller` et `photos` à l'avance.
-- **Affichage** : `Listing::formattedPrice()` (« 19,99 € »), `Listing::conditionLabel()` (état ou « PSA 9,5 »), `Language::shortLabel()` (« FR »), `label()` et `color()` des enums.
+  - `x-listing-card :listing :href`, la carte d'annonce. Charger `card.set`, `seller` et `photos` à l'avance ;
+  - `x-badge tone="success|highlight|neutral|brand|solid"`, les pastilles (état, édition, langue, rareté, « Vendeur »).
+- **Affichage** : `Listing::formattedPrice()` (« 19,99 € »), `App\Support\Money::format($centimes)`, `Card::title()` (« Dracaufeu — Set de Base 4 »), `Listing::url()` (fiche annonce `/annonces/{id}-{slug}`), `Listing::conditionLabel()` (état ou « PSA 9,5 »), `Language::shortLabel()` (« FR »), `label()` et `color()` des enums.
+- **Montants** : `App\Services\OrderPricing::quote($annonces)` renvoie un `PriceQuote` (sous-total, port, frais de protection, `total()`, `sellerPayout()`), tarifs lus dans `config/marketplace.php`. Ne jamais recalculer un montant ailleurs.
 
 Node ids Figma par écran (format `x:y` pour l'API, `x-y` dans les URLs) :
 
