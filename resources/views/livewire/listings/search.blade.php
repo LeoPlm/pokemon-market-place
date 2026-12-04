@@ -289,8 +289,7 @@ new #[Layout('components.layouts.public')] #[Title('Recherche')] class extends C
         {{-- Pendant le rechargement, les résultats s'estompent : l'utilisateur voit que son filtre est pris en compte --}}
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" wire:loading.class="opacity-50">
           @foreach ($this->listings as $listing)
-            {{-- Le lien vers la fiche annonce s'ajoutera avec la tâche n° 18 --}}
-            <x-listing-card :listing="$listing" wire:key="listing-{{ $listing->id }}" />
+            <x-listing-card :listing="$listing" :href="$listing->url()" wire:key="listing-{{ $listing->id }}" />
           @endforeach
         </div>
 

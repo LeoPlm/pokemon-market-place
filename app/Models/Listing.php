@@ -9,11 +9,13 @@ use App\Enums\Language;
 use App\Enums\ListingStatus;
 use App\Enums\ShippingMethod;
 use App\Exceptions\InvalidListingTransition;
+use App\Support\Money;
 use Database\Factories\ListingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Entité Annonce du MCD : un exemplaire physique mis en vente (table listings).
@@ -65,7 +67,24 @@ class Listing extends Model
      */
     public function formattedPrice(): string
     {
-        return number_format($this->price / 100, 2, ',', ' ').' €';
+        return Money::format($this->price);
+    }
+
+    /**
+     * Partie lisible de l'adresse : « dracaufeu-set-de-base-4 ». Seul l'id sert à retrouver l'annonce :
+     * le slug n'est là que pour les humains et les moteurs de recherche.
+     */
+    public function slug(): string
+    {
+        return Str::slug($this->card->title());
+    }
+
+    /**
+     * Adresse publique de la fiche annonce : /annonces/12-dracaufeu-set-de-base-4.
+     */
+    public function url(): string
+    {
+        return route('listings.show', ['listing' => $this->id, 'slug' => $this->slug()]);
     }
 
     /**

@@ -10,7 +10,7 @@
 @php
   $card = $listing->card;
   $photo = $listing->photos->first();
-  $title = $card->displayName() . ' — ' . $card->set->displayName() . ' ' . $card->number;
+  $title = $card->title();
 @endphp
 
 <article

@@ -48,6 +48,14 @@ class Card extends Model
     }
 
     /**
+     * Titre complet affiché sur les annonces : « Dracaufeu — Set de Base 4 ». L'extension doit être chargée.
+     */
+    public function title(): string
+    {
+        return $this->displayName().' — '.$this->set->displayName().' '.$this->number;
+    }
+
+    /**
      * Image de la carte : « high » (grande, pour l'agrandissement) ou « low » (petite, pour les listes).
      * TCGdex sert les deux tailles à la même adresse, seul le dernier segment change.
      */

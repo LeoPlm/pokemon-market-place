@@ -10,6 +10,12 @@ Route::view('/', 'home')->name('home');
 // Recherche d'annonces : publique, visiteurs compris (US-02). Les filtres sont dans l'URL (?q=…&etats[]=…).
 Volt::route('recherche', 'listings.search')->name('search');
 
+// Fiche annonce : publique (US-03). /annonces/12-dracaufeu-set-de-base-4 : l'id retrouve l'annonce, le slug
+// est lisible. Les contraintes (chiffres pour l'id) évitent toute confusion avec /annonces/creer.
+Volt::route('annonces/{listing}-{slug}', 'listings.show')
+    ->where(['listing' => '[0-9]+', 'slug' => '[a-z0-9-]+'])
+    ->name('listings.show');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
