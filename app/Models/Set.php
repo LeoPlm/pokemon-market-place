@@ -6,6 +6,7 @@ use Database\Factories\SetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * Entité Extension du MCD (table sets).
@@ -50,5 +51,31 @@ class Set extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class);
+    }
+
+    /**
+     * Annonces des cartes de l'extension (en passant par cards) : compte des annonces en vente par extension.
+     *
+     * @return HasManyThrough<Listing, Card, $this>
+     */
+    public function listings(): HasManyThrough
+    {
+        return $this->hasManyThrough(Listing::class, Card::class);
+    }
+
+    /**
+     * Adresse publique de l'extension : /extensions/base-set.
+     */
+    public function url(): string
+    {
+        return route('catalog.set', $this);
+    }
+
+    /**
+     * Le slug (et non l'id) identifie l'extension dans les adresses : /extensions/base-set.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
     }
 }

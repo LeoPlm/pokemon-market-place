@@ -55,6 +55,8 @@
 
       {{-- Desktop --}}
       <nav aria-label="Navigation principale" class="hidden items-center gap-6 text-sm font-semibold md:flex">
+        <a href="{{ route('catalog.sets') }}" class="hover:text-brand" wire:navigate>Extensions</a>
+
         @if ($canSell)
           <a href="{{ $sellUrl }}" class="hover:text-brand" wire:navigate>Vendre une carte</a>
         @endif
@@ -99,6 +101,8 @@
         <flux:button variant="ghost" icon-trailing="bars-3">Menu</flux:button>
 
         <flux:menu class="min-w-56">
+          <flux:menu.item :href="route('catalog.sets')" icon="squares-2x2" wire:navigate>Extensions</flux:menu.item>
+
           @if ($canSell)
             <flux:menu.item :href="$sellUrl" icon="plus" wire:navigate>Vendre une carte
             </flux:menu.item>

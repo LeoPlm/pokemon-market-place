@@ -138,9 +138,11 @@ new #[Layout('components.layouts.public')] class extends Component {
 <div class="max-w-page mx-auto w-full px-4 sm:px-6">
   <nav aria-label="Fil d'Ariane" class="pt-6 text-[13px] text-zinc-500 md:pt-10">
     <a href="{{ route('home') }}" class="hover:text-brand" wire:navigate>Accueil</a> /
-    <a href="{{ route('search', ['extensions' => [$card->set_id]]) }}" class="hover:text-brand"
-      wire:navigate>{{ $card->set->displayName() }}</a> /
-    <span aria-current="page">{{ $card->displayName() }} {{ $card->number }}</span>
+    <a href="{{ route('catalog.sets') }}" class="hover:text-brand" wire:navigate>Extensions</a> /
+    <a href="{{ $card->set->url() }}" class="hover:text-brand" wire:navigate>{{ $card->set->displayName() }}</a> /
+    <a href="{{ $card->url() }}" class="hover:text-brand" wire:navigate>{{ $card->displayName() }}
+      {{ $card->number }}</a> /
+    <span aria-current="page">Annonce</span>
   </nav>
 
   <div class="grid gap-6 pb-10 pt-6 md:grid-cols-2 md:gap-12">
