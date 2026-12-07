@@ -95,7 +95,8 @@ test('la page d\'une extension fait le même nombre de requêtes quel que soit l
     Listing::factory()->for($this->card)->create();
     $before = $queriesFor();
 
-    Card::factory()->for($this->set)->count(10)->create()
+    // Numéros fixés : un numéro tiré au hasard pourrait retomber sur le « 4 » de Dracaufeu (unique par extension)
+    Card::factory()->for($this->set)->count(10)->sequence(fn ($sequence) => ['number' => (string) (100 + $sequence->index)])->create()
         ->each(fn (Card $card) => Listing::factory()->for($card)->create());
 
     expect($queriesFor())->toBe($before);
