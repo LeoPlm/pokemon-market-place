@@ -60,7 +60,7 @@ Chaque décision technique doit servir un de ces critères.
 
 Décisions encore ouvertes (carte Trello « Trancher les décisions techniques ») : stockage des photos (volume Docker local ou S3-compatible), back-office fait main ou avec Filament, choix du VPS et du registrar. **Ne pas trancher seul : signaler et demander.**
 
-Services Docker prévus en dev : `app` (PHP-FPM, extension `pdo_mysql`), `web` (Nginx), `db` (image officielle `mysql:8`, données dans un volume nommé), `node` (Vite), `mailpit`, `queue` (worker Laravel). Il faudra aussi le **scheduler** (tâches planifiées du séquestre).
+Docker de dev (en place) : un seul `Dockerfile` à la racine (`php:8.4-cli` + Composer + Node 24) et un `compose.yml` (projet `pokemon-market-place`) avec 3 services : `app` (installe les dépendances, migre, puis lance `artisan serve`, `queue:listen` et Vite ensemble), `db` (`mysql:8.4`, volume nommé) et `mailpit`. `vendor` et `node_modules` sont dans des volumes nommés (performances sous Windows). Il manque encore le **scheduler** (tâches planifiées du séquestre, tâche 23). La prod aura ses propres Dockerfiles et son compose (tâches 25 et 40) : voir [docs/deploiement.md](docs/deploiement.md).
 
 ---
 
@@ -283,12 +283,32 @@ Exigences d'intégration :
 ### Git (Gitflow, exigé par le barème)
 - `main` : production. Mise à jour **uniquement par PR** depuis `dev` (ou `release/*`, `hotfix/*`).
 - `dev` : branche d'intégration (branche par défaut).
-- `feature/<nom-court>` : **une tâche = une carte Trello = une branche = une PR vers `dev`**, relue par l'autre membre avant le merge.
-- Commits en **Conventional Commits** : `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`, `ci:`…
+- `feature/<nom-court>` : **une tâche = une carte Trello = une branche = une PR vers `dev`**, relue par l'autre membre avant le merge. Autres préfixes acceptés : `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `ci/` (vers `dev`), `release/`, `hotfix/` (vers `main`). Nom en minuscules, chiffres, `.`, `_` ou `-`.
+- Toujours partir d'un `dev` à jour : `git switch dev && git pull && git switch -c feature/…`.
+- Commits **et titres de PR** en **Conventional Commits** : `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`, `ci:`… Le titre de PR est vérifié par la CI.
+- Merge : **squash** pour une branche de travail → `dev` ; **merge commit** pour `dev` → `main`.
+- Protections GitHub (rulesets sur `main` et `dev`) : PR obligatoire, checks requis « Pint (style) », « Prettier (front) », « Larastan (analyse statique) », « Pest (tests) », « Gitflow (branches et titre de PR) ».
 - **Ne jamais committer directement sur `main` ni sur `dev`.** Ne jamais committer de secrets. Ne pas pousser, merger ni ouvrir de PR sans demande explicite.
 
+### Environnement de dev et outils
+- Démarrer : `docker compose up -d` (premier lancement : copier `.env.example` en `.env`). Toutes les commandes PHP/Node passent par le conteneur : `docker compose exec app php artisan …`, `docker compose exec app npm …`.
+- Ports : site **http://localhost:8001**, Mailpit http://localhost:8025. MySQL et Vite sont publiés sur `FORWARD_DB_PORT` (défaut 3306) et `FORWARD_VITE_PORT` (défaut 5173), réglables dans le `.env` si ces ports sont déjà pris sur la machine.
+- Qualité :
+  - `vendor/bin/pint` (style PHP, preset Laravel) ;
+  - `npm run format` / `npm run format:check` (Prettier sur `resources/` : Blade, CSS, JS, classes Tailwind triées) ;
+  - `vendor/bin/phpstan analyse --memory-limit=1G` (Larastan niveau 5) ;
+  - `php artisan test` (Pest, sur MySQL comme la CI).
+- Indentation : 2 espaces pour Blade, CSS, JS, JSON, YAML ; 4 pour le PHP (`.editorconfig`, `.prettierrc.json`).
+- **Hooks Git** (`.githooks`, activés automatiquement par le conteneur via `core.hooksPath`) : `pre-commit` lance Pint et Prettier sur les fichiers indexés, `pre-push` lance Pint, Prettier et Larastan sur tout le projet. Ils exigent que le conteneur `app` tourne. Ne jamais les contourner (`--no-verify`).
+- Tests : pas de valeur aléatoire de factory qui puisse entrer en collision avec une valeur fixée dans le test (contraintes d'unicité) ; fixer les valeurs avec une `sequence` si besoin.
+
 ### Définition de « terminé »
-Une tâche est terminée seulement si : la **CI est verte** (Pint, Larastan, Pest) et les **tests de la fonctionnalité passent**. Priorité des tests : paiement, séquestre, autorisations, transitions de statut, calculs de frais.
+Une tâche est terminée seulement si : la **CI est verte** (Pint, Prettier, Larastan, Pest, Gitflow) et les **tests de la fonctionnalité passent**. Priorité des tests : paiement, séquestre, autorisations, transitions de statut, calculs de frais.
+
+### Skills du projet (`.claude/skills`)
+- `nouvelle-fonctionnalite` : démarrer et mener une tâche du Notion/Trello de bout en bout (branche, RG, code, tests, vérifications).
+- `relire-pr` : relire la PR de l'autre membre avant le merge.
+- `integrer-maquette` : intégrer un écran Figma en Blade + Tailwind + Livewire.
 
 ### Code Laravel
 - Logique métier **hors des contrôleurs et des composants Livewire** : dans des classes dédiées (Actions / Services), des Enums et des Policies. Les composants Livewire orchestrent, ils ne contiennent pas les règles.
@@ -297,7 +317,8 @@ Une tâche est terminée seulement si : la **CI est verte** (Pint, Larastan, Pes
 - Emails et notifications via la **queue**.
 - Messages, libellés et contenu du site en **français**.
 - API REST versionnée `/api/v1` : API Resources, pagination, codes HTTP corrects, Sanctum, rate limiting, documentation. **Pas de GraphQL.**
-- Lancer `./vendor/bin/pint` et les tests avant de proposer une modification comme terminée.
+- Lancer Pint, Prettier, Larastan et les tests (dans le conteneur) avant de proposer une modification comme terminée.
+- Pages : composants **Volt** (`resources/views/livewire/…`, déclarés avec `Volt::route`). Actions métier dans `app/Actions/<Domaine>`, services dans `app/Services`.
 
 ### Ce qu'un agent ne doit pas faire
 - Ajouter React, Vue, Angular, Inertia ou un framework JS lourd (**interdit par le sujet**).
@@ -350,7 +371,7 @@ Appliquer le **cahier des charges fonctionnel**, plus récent que les cartes Tre
 
 Ordre des tâches (Notion, colonne « Ordre ») : 1 SGBD (✅ MySQL) → 2 VPS/domaine → 3 dépôt GitHub + Gitflow → 4 init Laravel (starter kit Livewire) → 5 Docker dev → 6 CI → 7 préparation VPS → 8 coquille HTTPS → 9 migrations et modèles → 10 tokens Figma + layout + composants Blade → 11 auth → 12 rôles et Policies → 13 import catalogue → 14 profils → 15 pages catalogue → 16 créer une annonce → 17 gérer mes annonces → 18 fiche annonce → 19 recherche → 20 Stripe Connect → 21 panier + Checkout → 22 webhooks → 23 cycle de vie commande et séquestre → 24 tableau de bord → 25 Docker prod v1 → 26 préprod → 27 accueil → 28 messagerie → 29 notation → 30 commentaires → 31 back-office → 32 signalements → 33 litiges et SAV → 34 emails et notifications → 35 pages légales et erreurs → 36 API REST v1 → 37 tests critiques → 38 données de démo → 39 audit sécurité → 40 Docker prod final → 41 mise en prod → 42 sauvegardes et uptime → 43 recette → 44-46 soutenance → 47-50 bonus (OAuth/2FA, SEO, déploiement auto, Sentry/GlitchTip).
 
-**État au 25/11/2026** : conception terminée. Tâches 1, 3, 4, 5 et 6 faites (MySQL, GitHub + Gitflow, Laravel avec le starter kit Livewire, Docker de dev, CI). Tâche 9 (migrations, modèles, Enums, factories) en cours de relecture. Le scheduler n'est pas encore dans le `compose.yml` : il faudra l'ajouter pour la tâche 23.
+**État au 08/12/2026** (d'après les PR mergées dans `dev`, #1 à #16) : faits : 1 à 13 (setup, CI, coquille HTTPS sur https://pokemarket.duckdns.org, migrations et modèles, design system, auth, rôles et Policies, import du catalogue), 15 (pages catalogue), 16 et 17 (créer, modifier, retirer une annonce), 18 (fiche annonce), 19 (recherche, filtres, tri), 20 (Stripe Connect, activation vendeur). **En retard sur le jalon du 04/12** : à faire en priorité 21 (panier + Checkout), 22 (webhooks), 23 (cycle de vie de la commande et séquestre, avec le scheduler à ajouter au `compose.yml`), puis 25-26 (Docker prod, préprod). Vérifier le Notion pour l'état à jour.
 
 ---
 
