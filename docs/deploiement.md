@@ -1,0 +1,81 @@
+# Déploiement
+
+État au 07/12/2026 : **coquille HTTPS en ligne** (tâches 2, 7 et 8). Caddy sert une page statique ; la vraie application arrivera avec le Docker de prod (tâche 25) et la préprod (tâche 26).
+
+- **URL** : https://pokemarket.duckdns.org
+- **Certificat** : Let's Encrypt, obtenu et renouvelé automatiquement par Caddy (validité 90 jours)
+
+## Infrastructure
+
+| Élément | Choix |
+|---|---|
+| Serveur | VPS « VPS-START-2-S », Paris : 2 vCPU, 2 Go de RAM (+ 2 Go de swap), 30 Go de disque |
+| Système | Ubuntu 24.04 LTS, fuseau Europe/Paris |
+| Nom de domaine | Sous-domaine gratuit **DuckDNS** `pokemarket.duckdns.org` (enregistrement A vers l'IP du VPS) |
+| Conteneurs | Docker Engine + Docker Compose (dépôt officiel Docker) |
+| Reverse proxy / TLS | **Caddy 2** en conteneur : HTTPS automatique, redirection HTTP → HTTPS, HTTP/2 et HTTP/3 |
+
+L'IP du VPS ne change pas : la mise à jour automatique de DuckDNS (script cron avec le token) est inutile. **Le token DuckDNS est un secret** : il ne figure ni dans le dépôt ni dans ce document.
+
+## Sécurisation du serveur
+
+| Mesure | Détail | Pourquoi |
+|---|---|---|
+| Utilisateur dédié | `jose` (groupes `sudo`, `docker`), connexion root interdite | Ne jamais travailler en root ; un compte compromis n'est pas directement root |
+| SSH par clé uniquement | `/etc/ssh/sshd_config.d/00-hardening.conf` : `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no` | Rend inutiles les attaques par dictionnaire de mots de passe. Le fichier commence par `00-` car sshd garde la **première** valeur lue : il passe avant `50-cloud-init.conf`, qui réactivait les mots de passe |
+| Pare-feu ufw | Entrées refusées par défaut ; seuls 22 (SSH), 80 et 443 (TCP + UDP pour HTTP/3) sont ouverts | Réduire la surface d'attaque |
+| fail2ban | Prison `sshd` : bannissement temporaire après plusieurs échecs de connexion | Freine le brute-force SSH (testé : une IP a bien été bannie pendant l'installation) |
+| Mises à jour automatiques | `unattended-upgrades` activé (`/etc/apt/apt.conf.d/20auto-upgrades`) | Correctifs de sécurité appliqués sans intervention |
+
+⚠️ **Docker contourne ufw** : un port publié par Docker (`ports:` dans le compose) est ouvert sur Internet même si ufw le bloque. En production, seuls les ports 80 et 443 de Caddy sont publiés. La base de données (3306) ne doit **jamais** être publiée : l'application la joint par le réseau interne de Docker.
+
+## Fichiers
+
+Dans le dépôt : `deploy/coquille/` (copiés sur le serveur dans `/srv/pokemarket/`).
+
+| Fichier | Rôle |
+|---|---|
+| `compose.yml` | Service `caddy` : ports 80/443, volumes `caddy_data` (certificats) et `caddy_config` |
+| `Caddyfile` | Domaine, page statique, compression, en-têtes de sécurité (HSTS, nosniff, X-Frame-Options) |
+| `site/index.html` | Page « bientôt en ligne » |
+
+Le volume `caddy_data` est indispensable : sans lui, chaque redémarrage redemanderait un certificat et Let's Encrypt bloquerait le domaine (limites de fréquence).
+
+## Se connecter
+
+Clé SSH dédiée : `~/.ssh/id_ed25519_vps` (jamais partagée, jamais versionnée). Avec l'entrée `Host pokemarket` dans `~/.ssh/config` :
+
+```bash
+ssh jose@pokemarket
+```
+
+Pour donner l'accès à un autre membre de l'équipe : ajouter **sa clé publique** dans `/home/jose/.ssh/authorized_keys` (ou créer un utilisateur pour lui), jamais partager la clé privée.
+
+## Mettre à jour la coquille
+
+```bash
+# depuis le dépôt, sur sa machine
+scp -r deploy/coquille/compose.yml deploy/coquille/Caddyfile deploy/coquille/site jose@pokemarket:/srv/pokemarket/
+# sur le serveur
+ssh jose@pokemarket
+cd /srv/pokemarket
+docker compose up -d                       # (re)démarre si compose.yml a changé
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile   # recharge le Caddyfile sans coupure
+docker compose logs -f caddy               # en cas de problème (souvent : DNS ou port fermé)
+```
+
+## Vérifier
+
+```bash
+curl -I http://pokemarket.duckdns.org      # 308 vers https
+curl -I https://pokemarket.duckdns.org     # HTTP/2 200
+```
+
+Test externe du certificat : https://www.ssllabs.com/ssltest/ (domaine `pokemarket.duckdns.org`).
+
+## Prochaines étapes
+
+1. **Docker de prod (tâche 25, Léo)** : image de l'application sans outils de dev ni secrets, services app, base, queue, scheduler.
+2. **Préprod (tâche 26)** : Caddy passe de `file_server` à `reverse_proxy` vers le conteneur de l'application ; `.env` de prod créé **sur le serveur uniquement**.
+3. Sauvegardes de la base et surveillance de disponibilité (tâche 42).
+4. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
