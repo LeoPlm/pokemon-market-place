@@ -10,7 +10,9 @@ services:
     build: .
     ports:
       - "8001:8000"   # Laravel
-      - "5173:5173"   # Vite (rechargement à chaud)
+      # Vite (rechargement à chaud). 5173 par défaut ; si ce port est déjà pris sur ta machine,
+      # définis FORWARD_VITE_PORT=5174 (par ex.) dans ton .env (vite.config.js lit la même variable).
+      - "${FORWARD_VITE_PORT:-5173}:${FORWARD_VITE_PORT:-5173}"
     volumes:
       - .:/var/www/html
       - vendor:/var/www/html/vendor
