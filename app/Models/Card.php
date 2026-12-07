@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Entité Carte du MCD : carte de référence du catalogue (table cards).
@@ -53,6 +54,23 @@ class Card extends Model
     public function title(): string
     {
         return $this->displayName().' — '.$this->set->displayName().' '.$this->number;
+    }
+
+    /**
+     * Partie lisible de l'adresse : « dracaufeu-4 ». Le numéro (unique dans l'extension) retrouve la carte,
+     * le nom n'est là que pour les humains et les moteurs de recherche.
+     */
+    public function slug(): string
+    {
+        return Str::slug($this->displayName().' '.$this->number);
+    }
+
+    /**
+     * Adresse publique de la carte de référence : /extensions/base-set/dracaufeu-4. L'extension doit être chargée.
+     */
+    public function url(): string
+    {
+        return route('catalog.card', ['set' => $this->set, 'slug' => $this->slug()]);
     }
 
     /**

@@ -16,6 +16,15 @@ Volt::route('annonces/{listing}-{slug}', 'listings.show')
     ->where(['listing' => '[0-9]+', 'slug' => '[a-z0-9-]+'])
     ->name('listings.show');
 
+// Catalogue de référence : publics, visiteurs compris (US-01).
+// /extensions → /extensions/base-set → /extensions/base-set/dracaufeu-4 : le slug retrouve l'extension,
+// le numéro en fin d'adresse retrouve la carte (unique dans l'extension), le nom n'est là que pour la lisibilité.
+Volt::route('extensions', 'catalog.sets')->name('catalog.sets');
+Volt::route('extensions/{set}', 'catalog.set')->name('catalog.set');
+Volt::route('extensions/{set}/{slug}', 'catalog.card')
+    ->where('slug', '[a-z0-9-]*[0-9]+')
+    ->name('catalog.card');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
