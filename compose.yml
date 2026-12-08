@@ -21,15 +21,16 @@ services:
       db:
         condition: service_healthy
     # Au démarrage : active les hooks Git du projet (.githooks : linters avant commit/push),
-    # installe les dépendances, applique les migrations, puis lance serveur + queue + Vite
+    # installe les dépendances, applique les migrations, puis lance serveur + queue + scheduler + Vite
     command: >
       sh -c "git config core.hooksPath .githooks
       && composer install --no-interaction
       && npm install
       && php artisan migrate --force
-      && npx concurrently --names server,queue,vite
+      && npx concurrently --names server,queue,schedule,vite
       'php artisan serve --host=0.0.0.0 --port=8000'
       'php artisan queue:listen --tries=1'
+      'php artisan schedule:work'
       'npm run dev'"
 
   db:

@@ -164,6 +164,16 @@ class Listing extends Model
     }
 
     /**
+     * Paiement en cours qui réserve l'annonce, nul quand elle n'est pas réservée (« Réserver », RG-19).
+     *
+     * @return BelongsTo<Checkout, $this>
+     */
+    public function checkout(): BelongsTo
+    {
+        return $this->belongsTo(Checkout::class);
+    }
+
+    /**
      * Photos, de 2 à 8, triées par position (« Illustrer »).
      *
      * @return HasMany<ListingPhoto, $this>

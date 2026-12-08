@@ -15,6 +15,8 @@
           ? route('listings.create')
           : route('settings.seller');
   $hasListings = $user !== null && ($user->can('create', App\Models\Listing::class) || $user->listings()->exists());
+  // Panier (tâche n° 21) : nombre de cartes, lu en session sans requête
+  $cartCount = $user !== null ? app(App\Services\Cart::class)->count() : 0;
 
   // Liens du footer : chaque page s'active d'elle-même dès que sa route existe (pages légales, FAQ : tâche n° 35)
   $footerLinks = [
@@ -66,6 +68,8 @@
             <a href="{{ route('listings.mine') }}" class="hover:text-brand" wire:navigate>Mes annonces</a>
           @endif
 
+          <a href="{{ route('cart') }}" class="hover:text-brand" wire:navigate>Panier ({{ $cartCount }})</a>
+
           <flux:dropdown position="bottom" align="end">
             <button type="button"
               class="bg-brand-muted text-brand hover:ring-brand/30 flex size-9 items-center justify-center rounded-full text-sm font-semibold hover:ring-2"
@@ -113,6 +117,8 @@
               <flux:menu.item :href="route('listings.mine')" icon="rectangle-stack" wire:navigate>Mes annonces
               </flux:menu.item>
             @endif
+            <flux:menu.item :href="route('cart')" icon="shopping-cart" wire:navigate>Panier ({{ $cartCount }})
+            </flux:menu.item>
             <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>
             <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
             <flux:menu.separator />

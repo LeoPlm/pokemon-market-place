@@ -93,6 +93,7 @@ L'identité et l'adresse sont nullables. À l'inscription, on ne demande que le 
 | *Publier* | seller_id | FK → users |
 | *Vendre* | card_id | FK → cards |
 | *DONNER LIEU* | order_id | FK → orders, nullable |
+| *Réserver* | checkout_id | FK → checkouts, nullable (paiement en cours qui réserve l'annonce, RG-19) — ajouté le 08/12/2026 |
 | description | description | text, nullable |
 | date | created_at | timestamp |
 | prix | price | **entier, en centimes** |
@@ -134,6 +135,27 @@ La colonne s'appelle `card_condition` et non `condition`, car `CONDITION` est un
 | date_expedition | shipped_at | timestamp, nullable |
 | date_reception | received_at | timestamp, nullable |
 | prenom, nom, adresse, ville, code_postal, pays | shipping_first_name, shipping_last_name, shipping_address, shipping_city, shipping_postal_code, shipping_country | adresse **recopiée** |
+
+### Paiement → `checkouts` (ajoutée le 08/12/2026, tâche n° 21)
+
+Une **tentative de paiement** d'une commande, pour un seul vendeur. La commande ne naît qu'au webhook Stripe, une fois le paiement validé (RG-20). Entre le clic sur « Payer » et ce webhook, il faut pourtant garder les montants calculés au moment du clic (RG-16), l'adresse saisie dans le panier et la réservation des annonces avec son heure d'expiration (RG-19). Un paiement abandonné expire et libère ses annonces sans jamais créer de commande : la table `orders` ne contient que de vraies ventes.
+
+| MCD | Colonne | Type |
+|---|---|---|
+| id_paiement | id | PK |
+| *Régler* (Utilisateur 0,n — Paiement 1,1) | buyer_id | FK → users |
+| *Aboutir* (Paiement 0,1 — Commande 0,1) | order_id | FK → orders, nullable, **unique** (rempli par le webhook, tâche n° 22) |
+| statut | status | varchar → `CheckoutStatus` (pending, paid, expired) |
+| id_session_stripe | stripe_checkout_session_id | varchar, unique, nullable (`cs_…`) |
+| url_paiement | stripe_checkout_url | text, nullable (page de paiement hébergée par Stripe) |
+| prix, mode_envoi, frais_port, frais_protection, total | subtotal, shipping_method, shipping_fee, protection_fee, total | entiers (centimes), **figés au clic** |
+| prenom, nom, adresse, code_postal, ville, pays | shipping_* | adresse de livraison saisie dans le panier |
+| date_expiration | expires_at | timestamp, indexé (fin de la réservation de 30 min) |
+| date_creation | created_at | timestamp |
+
+Association *Réserver* (Paiement 1,n — Annonce 0,1) : portée par `listings.checkout_id`, comme *DONNER LIEU* pour la commande.
+
+Cycle de vie : `pending` (annonces réservées, acheteur sur la page Stripe) → `paid` (webhook, la commande est créée) ou `expired` (annulé par l'acheteur, Stripe indisponible, ou délai dépassé : la tâche planifiée `checkouts:release-expired` libère les annonces chaque minute).
 
 ### Avis → `reviews`
 
@@ -224,6 +246,7 @@ La validation côté serveur reste la première ligne de défense. Les contraint
 | `cards (set_id, number)`, `cards.external_id` | une carte n'existe qu'une fois dans le catalogue |
 | `listing_photos (listing_id, position)` | pas deux photos à la même place |
 | `reviews.order_id` | un avis par commande (RG-28) |
+| `checkouts.order_id`, `checkouts.stripe_checkout_session_id` | un paiement aboutit à une commande au plus ; une page Stripe par paiement |
 | `disputes.order_id` | un litige au plus par commande |
 | `conversations (listing_id, buyer_id)` | une conversation par couple annonce / acheteur (RG-31) |
 | `reports (reporter_id, listing_id)` et `(reporter_id, comment_id)` | un signalement par utilisateur et par élément (RG-13). Un index unique accepte plusieurs NULL, donc les deux contraintes cohabitent |
@@ -238,6 +261,7 @@ La validation côté serveur reste la première ligne de défense. Les contraint
 | `chk_listings_grade` | note de 1 à 10, par demi-points (RG-07) |
 | `chk_listing_photos_position` | position de 1 à 8 |
 | `chk_orders_total` | total = prix + port + frais de protection (RG-16) |
+| `chk_checkouts_total` | même règle pour le paiement (RG-16) |
 | `chk_reviews_rating` | note de 1 à 5 (RG-28) |
 | `chk_disputes_resolution` | litige tranché ⇒ décision + modérateur + date (RG-26, décision tracée) |
 
@@ -276,7 +300,6 @@ Le schéma actuel est **exactement** le MCD. Certaines règles demanderont des c
 
 | Besoin | Règle | Tâche Notion |
 |---|---|---|
-| Date de fin de réservation de l'annonce, et acheteur qui la réserve | RG-19 (réservation 30 min) | n° 21 panier + Checkout |
 | Événements de webhook Stripe déjà traités | RG-20, idempotence | n° 22 webhooks |
 | Ids Stripe du versement au vendeur et du remboursement | RG-24, RG-26, traçabilité | n° 23 séquestre |
 | Historique daté des changements de statut | « chaque transition est tracée », US-06 | n° 23 séquestre |

@@ -60,7 +60,7 @@ Chaque décision technique doit servir un de ces critères.
 
 Décisions encore ouvertes (carte Trello « Trancher les décisions techniques ») : stockage des photos (volume Docker local ou S3-compatible), back-office fait main ou avec Filament, choix du VPS et du registrar. **Ne pas trancher seul : signaler et demander.**
 
-Docker de dev (en place) : un seul `Dockerfile` à la racine (`php:8.4-cli` + Composer + Node 24) et un `compose.yml` (projet `pokemon-market-place`) avec 3 services : `app` (installe les dépendances, migre, puis lance `artisan serve`, `queue:listen` et Vite ensemble), `db` (`mysql:8.4`, volume nommé) et `mailpit`. `vendor` et `node_modules` sont dans des volumes nommés (performances sous Windows). Il manque encore le **scheduler** (tâches planifiées du séquestre, tâche 23). La prod aura ses propres Dockerfiles et son compose (tâches 25 et 40) : voir [docs/deploiement.md](docs/deploiement.md).
+Docker de dev (en place) : un seul `Dockerfile` à la racine (`php:8.4-cli` + Composer + Node 24) et un `compose.yml` (projet `pokemon-market-place`) avec 3 services : `app` (installe les dépendances, migre, puis lance `artisan serve`, `queue:listen`, `schedule:work` (tâches planifiées de `routes/console.php`) et Vite ensemble), `db` (`mysql:8.4`, volume nommé) et `mailpit`. `vendor` et `node_modules` sont dans des volumes nommés (performances sous Windows). La prod aura ses propres Dockerfiles et son compose (tâches 25 et 40) : voir [docs/deploiement.md](docs/deploiement.md).
 
 ---
 
@@ -171,6 +171,7 @@ Entités et attributs du MCD (noms en français dans le MCD, tables et colonnes 
 | **Message** | id_message, contenu, date_envoi, date_lecture | `messages` |
 | **Signalement** | id_signalement, date_debut, motif, description, statut | `reports` |
 | **Litige** | id_litige, date_ouverture, motif, description, statut, decision, justification, date_resolution | `disputes` |
+| **Paiement** (ajouté le 08/12) | id_paiement, statut, id_session_stripe, url_paiement, montants figés, mode_envoi, adresse de livraison, date_expiration | `checkouts` : tentative de paiement d'une commande (un vendeur) ; *Régler* (buyer_id), *Réserver* Annonce (`listings.checkout_id`), *Aboutir* Commande (`order_id`, rempli par le webhook) |
 
 Associations du MCD : Extension *contenir* Carte ; Carte *Vendre* Annonce ; Utilisateur *Publier* Annonce ; Photo *Illustrer* Annonce (2..8) ; Commande *DONNER LIEU* à Annonce (une annonce appartient à 0 ou 1 commande) ; Utilisateur *PASSER* Commande ; Commande *NOTER* Avis (0..1) ; Commande *DONNER* Litige (0..1), *Trancher* par un modérateur ; Annonce *Recevoir* Commentaire, Utilisateur *Ecrire* Commentaire, Commentaire *Répondre* (réflexive) ; Annonce *OUVRIR* Conversation, Utilisateur *Initier* Conversation ; Conversation *AVOIR* Message, Utilisateur *Envoyer* Message ; Utilisateur *Rediger* Signalement, qui *Viser* une Annonce ou *Concerner* un Commentaire (contrainte XT).
 
@@ -230,6 +231,7 @@ Astuce : `get_metadata` sur une page entière dépasse la taille maximale de ré
   - `x-badge tone="success|highlight|neutral|brand|solid"`, les pastilles (état, édition, langue, rareté, « Vendeur »).
 - **Affichage** : `Listing::formattedPrice()` (« 19,99 € »), `App\Support\Money::format($centimes)`, `Card::title()` (« Dracaufeu — Set de Base 4 »), `Listing::url()` (fiche annonce `/annonces/{id}-{slug}`), `Listing::conditionLabel()` (état ou « PSA 9,5 »), `Language::shortLabel()` (« FR »), `label()` et `color()` des enums.
 - **Montants** : `App\Services\OrderPricing::quote($annonces)` renvoie un `PriceQuote` (sous-total, port, frais de protection, `total()`, `sellerPayout()`), tarifs lus dans `config/marketplace.php`. Ne jamais recalculer un montant ailleurs.
+- **Panier et paiement** (tâche 21) : `App\Services\Cart` (ids d'annonces en session, `groups()` par vendeur → `CartGroup`), actions `App\Actions\Checkout\StartCheckout` (verrou, réservation, montants figés, page Stripe), `ReleaseCheckout` (libère les annonces, idempotent : à réutiliser pour le webhook `checkout.session.expired`), `CancelCheckout`. Le webhook `checkout.session.completed` (tâche 22) retrouvera le `Checkout` par `stripe_checkout_session_id` (ou `metadata.checkout_id`), créera la commande en recopiant ses montants et son adresse, passera les annonces en « vendue » et le paiement en `paid`.
 
 Node ids Figma par écran (format `x:y` pour l'API, `x-y` dans les URLs) :
 
