@@ -290,6 +290,7 @@ Ces CHECK ne sont créées que sous MySQL. Les tests en local tournent sur SQLit
 - **Statuts en `varchar` + Enums PHP, pas en `ENUM` MySQL.** Ajouter une valeur à un `ENUM` MySQL oblige à modifier la table. Avec une chaîne, la liste des valeurs vit dans le code (`app/Enums`), et Eloquent convertit automatiquement la valeur en objet PHP typé.
 - **`suspended_at` plutôt qu'un booléen `suspension`.** Il contient la même information (nul = actif), avec en plus la date de la suspension.
 - **`$fillable` limité dans les modèles.** Seuls les champs qu'un utilisateur a le droit de saisir sont remplissables en masse. `role`, `suspended_at`, `seller_id`, `status`, les montants… ne le sont pas. Ça bloque l'attaque par *mass assignment*, où quelqu'un ajouterait `role=admin` dans un formulaire.
+- **Table technique `stripe_events` (hors MCD, 08/12/2026).** Elle garde l'id (`evt_…`, clé primaire), le type et la date de traitement de chaque événement de webhook reçu. Stripe renvoie un événement tant qu'il n'a pas reçu de réponse : grâce à la clé primaire, un doublon est ignoré par la base elle-même, et un paiement ne crée jamais deux commandes (RG-20). Elle ne figure pas dans le MCD car elle ne décrit pas le métier mais le dialogue avec le prestataire de paiement. Détails : [paiement-stripe.md](paiement-stripe.md).
 - **Index.** MySQL indexe déjà les clés étrangères. On ajoute des index sur les colonnes filtrées par la recherche (US-02) : statut + prix, statut + date, état, édition, langue, gradée, rareté et nom de carte.
 
 ---
@@ -300,7 +301,6 @@ Le schéma actuel est **exactement** le MCD. Certaines règles demanderont des c
 
 | Besoin | Règle | Tâche Notion |
 |---|---|---|
-| Événements de webhook Stripe déjà traités | RG-20, idempotence | n° 22 webhooks |
 | Ids Stripe du versement au vendeur et du remboursement | RG-24, RG-26, traçabilité | n° 23 séquestre |
 | Historique daté des changements de statut | « chaque transition est tracée », US-06 | n° 23 séquestre |
 | Photos jointes à un litige | US-08 | n° 33 litiges |
