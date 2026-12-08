@@ -2,14 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Checkout;
+use App\Models\Listing;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use RuntimeException;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 
 /**
- * Seul point de contact avec l'API Stripe Connect (comptes vendeurs, RG-02).
- * Le reste de l'application ne connaît que ces trois méthodes : dans les tests, cette classe est remplacée
+ * Seul point de contact avec l'API Stripe : comptes vendeurs Connect (RG-02) et paiements Checkout (RG-19, RG-20).
+ * Le reste de l'application ne connaît que ces méthodes : dans les tests, cette classe est remplacée
  * par une doublure ($this->mock(StripeConnect::class)), et aucun test n'appelle le vrai Stripe.
  *
  * API Accounts v2 (recommandée par Stripe depuis 2025), comptes avec tableau de bord « Express » :
@@ -90,6 +93,76 @@ class StripeConnect
         $status = data_get($account->toArray(), 'configuration.recipient.capabilities.stripe_balance.stripe_transfers.status');
 
         return $status === 'active';
+    }
+
+    /**
+     * Page de paiement Stripe Checkout d'une commande (tâche n° 21). Renvoie son identifiant (cs_…) et son adresse.
+     *
+     * Séquestre (« separate charges and transfers », RG-20 à RG-24) : le paiement est encaissé sur le compte
+     * de la plateforme, sans destination. Le vendeur sera payé plus tard par un transfert, à la confirmation de
+     * réception ; transfer_group relie ce futur transfert à ce paiement.
+     * Les montants viennent du paiement figé en base (OrderPricing), jamais du navigateur. Le détail envoyé à
+     * Stripe (cartes, port, protection) a pour somme exactement le total enregistré.
+     *
+     *
+     * @return array{id: string, url: string}
+     *
+     * @throws ApiErrorException
+     */
+    public function createCheckoutSession(Checkout $checkout, CarbonInterface $expiresAt): array
+    {
+        $currency = (string) config('marketplace.checkout.currency');
+        $line = fn (string $name, int $amount) => [
+            'quantity' => 1,
+            'price_data' => ['currency' => $currency, 'unit_amount' => $amount, 'product_data' => ['name' => $name]],
+        ];
+
+        $lineItems = $checkout->listings
+            ->map(fn (Listing $listing) => $line($listing->card->title().' — '.$listing->conditionLabel(), $listing->price))
+            ->push($line('Frais de port — '.$checkout->shipping_method->label(), $checkout->shipping_fee))
+            ->push($line('Protection acheteur', $checkout->protection_fee))
+            ->values()
+            ->all();
+
+        $metadata = ['checkout_id' => (string) $checkout->id];
+
+        $session = $this->client()->checkout->sessions->create([
+            'mode' => 'payment',
+            'line_items' => $lineItems,
+            'customer_email' => $checkout->buyer->email,
+            'client_reference_id' => (string) $checkout->id,
+            'metadata' => $metadata,
+            'payment_intent_data' => [
+                'transfer_group' => 'checkout_'.$checkout->id,
+                'metadata' => $metadata,
+            ],
+            'locale' => 'fr',
+            'expires_at' => $expiresAt->getTimestamp(),
+            'success_url' => route('checkout.success', $checkout),
+            'cancel_url' => route('checkout.cancel', $checkout),
+        ], [
+            // Un double envoi de la même requête (réseau instable) ne crée pas deux pages de paiement
+            'idempotency_key' => 'checkout-'.$checkout->id,
+        ]);
+
+        return ['id' => $session->id, 'url' => (string) $session->url];
+    }
+
+    /**
+     * Ferme une page de paiement pour qu'elle ne puisse plus être payée (l'acheteur a annulé).
+     * Renvoie false si le paiement a déjà abouti : il ne faut alors surtout pas libérer les annonces.
+     *
+     * @throws ApiErrorException
+     */
+    public function expireCheckoutSession(string $sessionId): bool
+    {
+        $session = $this->client()->checkout->sessions->retrieve($sessionId);
+
+        if ($session->status === 'open') {
+            $session = $this->client()->checkout->sessions->expire($sessionId);
+        }
+
+        return $session->status === 'expired';
     }
 
     /**

@@ -41,4 +41,26 @@ return [
         'insured_threshold' => (int) env('SHIPPING_INSURED_THRESHOLD', 10000),
     ],
 
+    'checkout' => [
+        // RG-19 : durée de réservation des annonces pendant le paiement, en minutes.
+        // C'est aussi la durée de vie de la page de paiement Stripe, qui impose au moins 30 minutes.
+        'reservation_minutes' => max(30, (int) env('CHECKOUT_RESERVATION_MINUTES', 30)),
+
+        // Marge avant de libérer une réservation expirée : laisse au webhook d'un paiement validé à la dernière
+        // seconde le temps d'arriver (Stripe l'envoie en général en quelques secondes).
+        'release_grace_minutes' => (int) env('CHECKOUT_RELEASE_GRACE_MINUTES', 5),
+
+        // Devise des paiements Stripe
+        'currency' => 'eur',
+
+        // Pays de livraison proposés (code ISO 3166-1 => nom). Frais de port forfaitaires (RG-15) : on reste
+        // sur la France et ses voisins francophones de la zone euro, où ces tarifs ont un sens.
+        'shipping_countries' => [
+            'FR' => 'France',
+            'BE' => 'Belgique',
+            'LU' => 'Luxembourg',
+            'MC' => 'Monaco',
+        ],
+    ],
+
 ];

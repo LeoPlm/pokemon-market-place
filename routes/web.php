@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\SellerOnboardingController;
 use App\Models\Listing;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +54,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Compte vendeur Stripe Connect (RG-02, tâche n° 20) : page d'activation, puis les deux adresses
     // où Stripe renvoie le vendeur après son inscription (return_url) ou quand le lien a expiré (refresh_url)
+    // Panier et paiement (tâche n° 21, US-05) : email vérifié pour acheter (RG-01).
+    // Le panier est en session ; chaque groupe de cartes d'un même vendeur se paie séparément (RG-18).
+    Volt::route('panier', 'cart.show')->name('cart');
+    // Retours de la page de paiement Stripe : success_url (suivi du paiement) et cancel_url (annulation)
+    Volt::route('paiements/{checkout}', 'checkout.show')->name('checkout.success');
+    Route::get('paiements/{checkout}/annulation', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
+
     Volt::route('settings/seller', 'settings.seller')->name('settings.seller');
     Route::get('settings/seller/return', [SellerOnboardingController::class, 'returned'])->name('seller.onboarding.return');
     Route::get('settings/seller/refresh', [SellerOnboardingController::class, 'refresh'])->name('seller.onboarding.refresh');

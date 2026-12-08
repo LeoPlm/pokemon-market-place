@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote')->hourly();
+/*
+ * Tâches planifiées, lancées par le scheduler (service « php artisan schedule:work » du compose.yml).
+ */
+
+// RG-19 : libérer les annonces réservées dont le paiement n'a pas abouti dans les 30 minutes
+Schedule::command('checkouts:release-expired')->everyMinute()->withoutOverlapping();

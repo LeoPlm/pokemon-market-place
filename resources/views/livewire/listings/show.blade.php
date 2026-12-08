@@ -2,6 +2,7 @@
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Services\Cart;
 use App\Services\OrderPricing;
 use App\Services\PriceQuote;
 use App\Support\Money;
@@ -110,6 +111,25 @@ new #[Layout('components.layouts.public')] class extends Component {
         }
 
         return $photos;
+    }
+
+    /**
+     * Ajouter au panier (tâche n° 21) : un visiteur est d'abord invité à se connecter, puis revient ici.
+     * Le droit d'acheter (ListingPolicy::buy : pas sa propre annonce, annonce disponible, email vérifié,
+     * compte non suspendu) est vérifié ici, puis de nouveau au paiement.
+     */
+    public function addToCart(Cart $cart): void
+    {
+        if (!auth()->check()) {
+            session()->put('url.intended', $this->listing->url());
+            $this->redirectRoute('login', navigate: true);
+
+            return;
+        }
+
+        $this->authorize('buy', $this->listing);
+
+        $cart->add($this->listing);
     }
 
     /**
@@ -246,7 +266,15 @@ new #[Layout('components.layouts.public')] class extends Component {
           @endcan
           <flux:button :href="route('listings.mine')" wire:navigate>Mes annonces</flux:button>
         @else
-          {{-- Bouton « Ajouter au panier » : tâche n° 21 (panier et paiement) --}}
+          @if (app(Cart::class)->contains($listing))
+            <flux:button variant="primary" icon="check" :href="route('cart')" wire:navigate>
+              Dans votre panier · voir le panier
+            </flux:button>
+          @elseif (auth()->guest() || auth()->user()->can('buy', $listing))
+            <flux:button variant="primary" icon="shopping-cart" wire:click="addToCart">Ajouter au panier</flux:button>
+          @elseif (!auth()->user()->hasVerifiedEmail() && $listing->status === App\Enums\ListingStatus::Available)
+            <p class="text-sm text-zinc-500">Vérifiez votre adresse email pour pouvoir acheter.</p>
+          @endif
           @if (Route::has('conversations.start') && $listing->status === App\Enums\ListingStatus::Available)
             <flux:button :href="route('conversations.start', $listing)">Contacter le vendeur</flux:button>
           @endif
