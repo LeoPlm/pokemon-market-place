@@ -59,6 +59,21 @@ services:
     ports:
       - "8025:8025"   # interface web des emails de test
 
+  # Webhooks Stripe en local (tâche n° 22), facultatif : docker compose --profile stripe up -d
+  # Stripe ne peut pas joindre localhost : la Stripe CLI reçoit les événements du compte de test
+  # et les fait suivre au conteneur app. Au démarrage, elle affiche le secret de signature (whsec_…)
+  # à recopier dans STRIPE_WEBHOOK_SECRET : docker compose logs stripe. Voir docs/paiement-stripe.md.
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: ["stripe"]
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET:-}   # clé de test sk_test_…, lue dans le .env
+    command: >
+      listen --forward-to app:8000/api/webhooks/stripe
+      --events checkout.session.completed,checkout.session.expired,account.updated
+    depends_on:
+      - app
+
 volumes:
   db_data:
   vendor:
