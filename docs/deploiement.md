@@ -91,7 +91,17 @@ Choix à savoir justifier :
 - **Aucun secret dans les images** : `.dockerignore` exclut `.env`. La configuration est injectée au démarrage (`env_file: .env`), et les caches Laravel (`config:cache`, `route:cache`, `view:cache`) sont construits par `docker/prod/app/entrypoint.sh` au démarrage du conteneur, pas dans l'image, puisque le cache de configuration contient les secrets.
 - **Utilisateur non-root** (`www-data`) ; le code appartient à root et n'est pas modifiable par PHP, seuls `storage/` et `bootstrap/cache/` sont accessibles en écriture.
 - **OPcache sans revérification des fichiers** (`validate_timestamps=0`) : le code ne change pas dans un conteneur.
-- **Volumes persistants** : `db_data` (base), `storage_public` (photos des annonces, partagé en lecture seule avec Caddy), `storage_logs`, `caddy_data` (certificats).
+- **Volumes persistants** :
+  - `db_data` : la base ;
+  - `storage_public` : photos des annonces, partagé en lecture seule avec Caddy ;
+  - `storage_private` : photos de litige (disque `local`), jamais servies par Caddy ;
+  - `storage_logs` ;
+  - `caddy_data` : certificats.
+
+  Ce sont ces volumes qu'il faut sauvegarder (tâche 42).
+- **Logs Docker en rotation** : 5 fichiers de 10 Mo par conteneur au plus, pour ne pas remplir le disque du VPS.
+- **Arrêt propre du worker** (`stop_grace_period: 60s`) : à un redéploiement, la tâche en cours (webhook Stripe, remboursement) se termine avant l'arrêt.
+- **En-têtes de sécurité** posés par Caddy (HSTS en plus) et par Laravel : voir [securite.md](securite.md).
 - **`restart: unless-stopped`** et **healthchecks** (MySQL, PHP-FPM via `/ping`) : `app` attend que la base réponde, `web`, `queue` et `scheduler` attendent que `app` soit prêt (migrations faites).
 - La CI construit les images à chaque PR qui touche Docker ou les dépendances (`.github/workflows/docker.yml`).
 
@@ -119,5 +129,5 @@ Tester la prod sur sa machine : `HTTP_PORT=8080 HTTPS_PORT=8443 docker compose -
 ## Prochaines étapes
 
 1. **Préprod (tâche 26)** : suivre « Mettre en ligne » ci-dessus.
-2. Sauvegardes de la base et surveillance de disponibilité (tâche 42).
+2. Sauvegardes et surveillance de disponibilité (tâche 42) : base (`mysqldump` dans le conteneur `db`) et volumes `storage_public` et `storage_private`.
 3. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
