@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,5 +36,13 @@ class AppServiceProvider extends ServiceProvider
 
         // Activer son compte vendeur Stripe (RG-02) : compte actif (email vérifié, non suspendu) et hors équipe
         Gate::define('become-seller', fn (User $user) => $user->canTrade());
+
+        // API REST v1 : quota par utilisateur connecté (jeton), sinon par adresse IP. Réponse 429 au-delà.
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('marketplace.api.per_minute'))
+            ->by($request->user('sanctum')?->getAuthIdentifier() ?? $request->ip()));
+
+        // Création de jeton (email + mot de passe) : quota strict par adresse IP, contre la force brute
+        RateLimiter::for('api-login', fn (Request $request) => Limit::perMinute((int) config('marketplace.api.login_per_minute'))
+            ->by($request->ip()));
     }
 }

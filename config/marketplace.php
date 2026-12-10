@@ -93,4 +93,16 @@ return [
         'email' => env('SUPPORT_EMAIL') ?: 'sav@pokemarket.test',
     ],
 
+    'api' => [
+        // API REST v1 (tâche n° 36) : requêtes par minute, par utilisateur connecté ou par adresse IP
+        'per_minute' => (int) env('API_PER_MINUTE', 60),
+
+        // Création d'un jeton (email + mot de passe) : tentatives par minute et par adresse IP (force brute)
+        'login_per_minute' => (int) env('API_LOGIN_PER_MINUTE', 5),
+
+        // Taille de page des listes paginées (?per_page=) : valeur par défaut et maximum
+        'per_page' => 20,
+        'max_per_page' => 50,
+    ],
+
 ];

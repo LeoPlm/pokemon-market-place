@@ -276,6 +276,18 @@ Choix : une table polymorphe plutôt qu'une table de journal par type d'élémen
 | `dispute_messages` | Message de litige | id, dispute_id (FK, CASCADE), user_id (FK, RESTRICT), content (≤ 2 000), created_at | *Échanger* (Litige 0,n — Message 1,1), *Écrire* (Utilisateur 0,n — Message 1,1) : fil acheteur / vendeur / équipe |
 | `support_requests` | Réclamation | id, user_id (FK nullable, SET NULL : un visiteur peut écrire), order_id (FK nullable, SET NULL), name, email, subject, message, status (open, closed), timestamps | *Concerner* (Commande 0,n — Réclamation 0,1), RG-27 |
 
+### Jetons d'API → `personal_access_tokens` (ajoutée le 10/12/2026, tâche n° 36)
+
+Table technique de **Laravel Sanctum**, créée par la migration fournie avec le paquet. Elle sert l'API REST v1 (docs/api.md).
+
+Colonnes :
+- `tokenable_type` + `tokenable_id` : propriétaire du jeton (polymorphe, ici toujours un `User`) ;
+- `name` : nom de l'appareil ;
+- `token` : **empreinte SHA-256** du jeton, unique ; le jeton en clair n'est jamais stocké ;
+- `abilities`, `last_used_at`, `expires_at`, `timestamps`.
+
+Association à ajouter au MCD : *Posséder* (Utilisateur 0,n — Jeton 1,1).
+
 ## 4. Contraintes posées en base
 
 La validation côté serveur reste la première ligne de défense. Les contraintes en base sont le **dernier filet de sécurité** : même un bug ou une requête directe ne peut pas enregistrer une donnée incohérente.
