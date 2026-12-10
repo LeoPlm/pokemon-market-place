@@ -282,6 +282,13 @@ Exigences d'intégration :
 - **Rate limiting** : connexion, inscription, commentaires, messages, signalements, API.
 - **Paiement** : montants **toujours recalculés côté serveur** ; ne jamais faire confiance à un prix venant du client. Webhooks **idempotents**. Gestion de la **concurrence** (deux acheteurs sur la même annonce : verrou / transaction / `lockForUpdate`).
 - Pour la soutenance, chaque faille doit pouvoir être expliquée : ce qui la provoque et comment le projet s'en protège.
+- **Audit (tâche 39)** : **[docs/securite.md](docs/securite.md)**, à tenir à jour. Ce qui est en place :
+  - en-têtes de sécurité via `App\Http\Middleware\SecurityHeaders` (mêmes valeurs dans le Caddyfile) ;
+  - disque privé `local` sans route `storage/{path}` ;
+  - `URL::forceHttps` et `DB::prohibitDestructiveCommands` en production ;
+  - tests transverses dans `tests/Feature/Security`.
+
+  Toute nouvelle saisie (commentaires, signalements) prend une limite de débit.
 
 ---
 
