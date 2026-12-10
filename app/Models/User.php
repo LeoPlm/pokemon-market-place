@@ -10,14 +10,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Entité Utilisateur du MCD : un même utilisateur peut être acheteur et vendeur.
+ * HasApiTokens : jetons d'accès personnels de l'API REST v1 (Sanctum, table personal_access_tokens).
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Valeurs par défaut d'un nouvel utilisateur, avant même son enregistrement.
