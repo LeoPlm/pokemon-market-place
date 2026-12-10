@@ -33,6 +33,10 @@ Route::view('dashboard', 'dashboard')
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
+    // Détail d'une commande (tâche n° 23) : acheteur, vendeur ou équipe (OrderPolicy::view, contrôlé dans mount()).
+    // Sans « verified » : l'équipe et un compte suspendu doivent pouvoir suivre une commande en cours.
+    Volt::route('commandes/{order}', 'orders.show')->name('orders.show');
+
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
@@ -60,6 +64,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Retours de la page de paiement Stripe : success_url (suivi du paiement) et cancel_url (annulation)
     Volt::route('paiements/{checkout}', 'checkout.show')->name('checkout.success');
     Route::get('paiements/{checkout}/annulation', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
+
+    // Commandes (tâche n° 23) : mes achats et mes ventes. Un compte suspendu y garde accès (il reste vérifié).
+    Volt::route('mes-achats', 'orders.purchases')->name('orders.purchases');
+    Volt::route('mes-ventes', 'orders.sales')->name('orders.sales');
 
     Volt::route('settings/seller', 'settings.seller')->name('settings.seller');
     Route::get('settings/seller/return', [SellerOnboardingController::class, 'returned'])->name('seller.onboarding.return');

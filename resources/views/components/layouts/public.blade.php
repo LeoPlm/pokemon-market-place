@@ -84,6 +84,11 @@
               </div>
               <flux:menu.separator />
               <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>
+              <flux:menu.item :href="route('orders.purchases')" icon="shopping-bag" wire:navigate>Mes achats
+              </flux:menu.item>
+              @if ($hasListings)
+                <flux:menu.item :href="route('orders.sales')" icon="banknotes" wire:navigate>Mes ventes</flux:menu.item>
+              @endif
               <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
               <flux:menu.separator />
               <form method="POST" action="{{ route('logout') }}">
@@ -120,6 +125,11 @@
             <flux:menu.item :href="route('cart')" icon="shopping-cart" wire:navigate>Panier ({{ $cartCount }})
             </flux:menu.item>
             <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>
+            <flux:menu.item :href="route('orders.purchases')" icon="shopping-bag" wire:navigate>Mes achats
+            </flux:menu.item>
+            @if ($hasListings)
+              <flux:menu.item :href="route('orders.sales')" icon="banknotes" wire:navigate>Mes ventes</flux:menu.item>
+            @endif
             <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
             <flux:menu.separator />
             <form method="POST" action="{{ route('logout') }}">

@@ -29,6 +29,13 @@
             :current="request()->routeIs('listings.mine', 'listings.edit')" wire:navigate>Mes annonces
           </flux:navlist.item>
         @endif
+        {{-- Commandes (tâche n° 23) : un compte suspendu garde l'accès à ses commandes en cours --}}
+        <flux:navlist.item icon="shopping-bag" :href="route('orders.purchases')"
+          :current="request()->routeIs('orders.purchases')" wire:navigate>Mes achats</flux:navlist.item>
+        @if (auth()->user()->stripe_account_id !== null || auth()->user()->listings()->exists())
+          <flux:navlist.item icon="banknotes" :href="route('orders.sales')"
+            :current="request()->routeIs('orders.sales')" wire:navigate>Mes ventes</flux:navlist.item>
+        @endif
       </flux:navlist.group>
     </flux:navlist>
 

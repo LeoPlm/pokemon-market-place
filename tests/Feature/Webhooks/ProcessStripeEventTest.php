@@ -143,10 +143,14 @@ test('une session inconnue est ignorée sans erreur', function () {
     expect(Order::count())->toBe(0);
 });
 
-test('un paiement arrivé après la libération des cartes ne crée pas de commande', function () {
+test('un paiement arrivé après la libération des cartes ne crée pas de commande et il est remboursé', function () {
     // Réservation déjà libérée (expirée ou annulée) : les cartes ont pu être achetées par quelqu'un d'autre.
-    // Le remboursement de ce cas rare viendra avec la tâche n° 23 (séquestre et remboursements).
+    // L'acheteur est remboursé (tâche n° 23)
     $this->checkout->forceFill(['status' => CheckoutStatus::Expired])->save();
+    $this->mock(StripeConnect::class, function (MockInterface $stripe) {
+        $stripe->shouldReceive('refundPayment')->once()->with('pi_test_123', 'refund-late-'.$this->checkout->id, Mockery::any())
+            ->andReturn('re_test_1');
+    });
 
     ProcessStripeEvent::dispatchSync('evt_test_1', 'checkout.session.completed', completedSession($this->checkout));
 

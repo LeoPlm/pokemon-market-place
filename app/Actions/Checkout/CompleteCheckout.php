@@ -9,6 +9,7 @@ use App\Models\Checkout;
 use App\Models\Order;
 use App\Notifications\CardsSold;
 use App\Notifications\OrderConfirmed;
+use App\Services\StripeConnect;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,9 +18,12 @@ use Illuminate\Support\Facades\DB;
  * - ses annonces passent de « réservée » à « vendue » (machine à états) ;
  * - l'acheteur reçoit sa confirmation, le vendeur est prévenu de la vente.
  * Idempotente : appelée deux fois pour le même paiement, elle ne crée qu'une commande.
+ * Un paiement arrivé après l'expiration de sa réservation est remboursé (tâche n° 23).
  */
 class CompleteCheckout
 {
+    public function __construct(private StripeConnect $stripe) {}
+
     /**
      * @return Order|null la commande créée, ou null si ce paiement n'est plus à traiter
      */
@@ -33,9 +37,14 @@ class CompleteCheckout
                 ->lockForUpdate()
                 ->first();
 
-            // Paiement inconnu, déjà traité (paid) ou déjà libéré (expired) : rien à faire.
-            // Le remboursement d'un paiement arrivé après la libération viendra avec la tâche n° 23.
+            // Paiement inconnu ou déjà traité (paid) : rien à faire
             if ($checkout === null || ! $checkout->isPending()) {
+                // Paiement arrivé APRÈS la libération de sa réservation (expired) : les cartes ont pu être revendues,
+                // la commande ne peut pas naître. L'acheteur est remboursé (une seule fois : clé d'idempotence)
+                if ($checkout?->status === CheckoutStatus::Expired && $paymentIntentId !== null) {
+                    $this->stripe->refundPayment($paymentIntentId, 'refund-late-'.$checkout->id, ['checkout_id' => (string) $checkout->id]);
+                }
+
                 return null;
             }
 
@@ -61,6 +70,7 @@ class CompleteCheckout
                 'shipping_city' => $checkout->shipping_city,
                 'shipping_country' => $checkout->shipping_country,
             ])->save();
+            $order->recordStatus(null, OrderStatus::Paid); // naissance de la commande, dans l'historique
 
             // Réservée → vendue, par la machine à états. L'annonce quitte le paiement et rejoint la commande
             foreach ($checkout->listings()->lockForUpdate()->get() as $listing) {
