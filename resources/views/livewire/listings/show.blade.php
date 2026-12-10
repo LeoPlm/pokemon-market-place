@@ -275,8 +275,11 @@ new #[Layout('components.layouts.public')] class extends Component {
           @elseif (!auth()->user()->hasVerifiedEmail() && $listing->status === App\Enums\ListingStatus::Available)
             <p class="text-sm text-zinc-500">Vérifiez votre adresse email pour pouvoir acheter.</p>
           @endif
-          @if (Route::has('conversations.start') && $listing->status === App\Enums\ListingStatus::Available)
-            <flux:button :href="route('conversations.start', $listing)">Contacter le vendeur</flux:button>
+          {{-- Visiteur : le lien mène à la connexion, puis à la conversation (parcours acheteur) --}}
+          @if (auth()->guest()
+                  ? $listing->status === App\Enums\ListingStatus::Available
+                  : auth()->user()->can('create', [App\Models\Conversation::class, $listing]))
+            <flux:button :href="route('conversations.start', $listing)" wire:navigate>Contacter le vendeur</flux:button>
           @endif
         @endif
       </div>

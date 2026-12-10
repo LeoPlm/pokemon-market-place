@@ -21,14 +21,15 @@ class ConversationPolicy
     }
 
     /**
-     * Contacter le vendeur d'une annonce : compte actif hors équipe, annonce disponible,
-     * et jamais sur sa propre annonce. Appel : $user->can('create', [Conversation::class, $listing]).
+     * Contacter le vendeur d'une annonce : compte actif hors équipe, jamais sur sa propre annonce, et
+     * annonce disponible (question avant l'achat) ou achetée par lui (question après l'achat, tâche n° 28).
+     * Appel : $user->can('create', [Conversation::class, $listing]).
      */
     public function create(User $user, Listing $listing): bool
     {
         return $user->canTrade()
             && ! $listing->seller()->is($user)
-            && $listing->status === ListingStatus::Available;
+            && ($listing->status === ListingStatus::Available || $listing->order?->buyer_id === $user->id);
     }
 
     /**

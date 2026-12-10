@@ -72,4 +72,15 @@ return [
         'auto_confirm_days' => (int) env('ORDER_AUTO_CONFIRM_DAYS', 7),
     ],
 
+    'messages' => [
+        // RG-31 : longueur maximale d'un message
+        'max_length' => 2000,
+
+        // Anti-spam : nombre de messages qu'un utilisateur peut envoyer par minute
+        'per_minute' => (int) env('MESSAGES_PER_MINUTE', 10),
+
+        // Email de notification si un message reste non lu après ce délai, en minutes
+        'notify_after_minutes' => (int) env('MESSAGES_NOTIFY_AFTER_MINUTES', 10),
+    ],
+
 ];
