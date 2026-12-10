@@ -68,6 +68,7 @@
             <a href="{{ route('listings.mine') }}" class="hover:text-brand" wire:navigate>Mes annonces</a>
           @endif
 
+          <livewire:messages.unread-badge />
           <a href="{{ route('cart') }}" class="hover:text-brand" wire:navigate>Panier ({{ $cartCount }})</a>
 
           <flux:dropdown position="bottom" align="end">
@@ -122,6 +123,8 @@
               <flux:menu.item :href="route('listings.mine')" icon="rectangle-stack" wire:navigate>Mes annonces
               </flux:menu.item>
             @endif
+            <flux:menu.item :href="route('messages.index')" icon="chat-bubble-left-right" wire:navigate>Messages
+            </flux:menu.item>
             <flux:menu.item :href="route('cart')" icon="shopping-cart" wire:navigate>Panier ({{ $cartCount }})
             </flux:menu.item>
             <flux:menu.item :href="route('dashboard')" icon="home" wire:navigate>Tableau de bord</flux:menu.item>

@@ -69,6 +69,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('mes-achats', 'orders.purchases')->name('orders.purchases');
     Volt::route('mes-ventes', 'orders.sales')->name('orders.sales');
 
+    // Messagerie privée (tâche n° 28, RG-31) : email vérifié pour écrire (RG-01), contrôles dans le composant.
+    // « Contacter le vendeur » (conversations.start) n'écrit rien en base : la conversation naît au premier message.
+    Volt::route('messages/annonce/{listing}', 'messages.index')->name('conversations.start');
+    Volt::route('messages/{conversation?}', 'messages.index')->where('conversation', '[0-9]+')->name('messages.index');
+
     Volt::route('settings/seller', 'settings.seller')->name('settings.seller');
     Route::get('settings/seller/return', [SellerOnboardingController::class, 'returned'])->name('seller.onboarding.return');
     Route::get('settings/seller/refresh', [SellerOnboardingController::class, 'refresh'])->name('seller.onboarding.refresh');

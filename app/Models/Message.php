@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\MessageFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,5 +49,17 @@ class Message extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    /**
+     * Messages non lus reçus par cet utilisateur, toutes conversations confondues (badge « Messages (n) »).
+     *
+     * @param  Builder<Message>  $query
+     */
+    public function scopeUnreadFor(Builder $query, User $user): void
+    {
+        $query->whereNull('read_at')
+            ->where('sender_id', '!=', $user->id)
+            ->whereHas('conversation', fn (Builder $conversation) => $conversation->involving($user));
     }
 }

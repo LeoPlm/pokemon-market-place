@@ -36,6 +36,9 @@
           <flux:navlist.item icon="banknotes" :href="route('orders.sales')"
             :current="request()->routeIs('orders.sales')" wire:navigate>Mes ventes</flux:navlist.item>
         @endif
+        <flux:navlist.item icon="chat-bubble-left-right" :href="route('messages.index')"
+          :current="request()->routeIs('messages.index', 'conversations.start')" wire:navigate>Messages
+        </flux:navlist.item>
       </flux:navlist.group>
     </flux:navlist>
 
