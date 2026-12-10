@@ -307,6 +307,11 @@ new #[Layout('components.layouts.public')] class extends Component {
               Contacter le vendeur</flux:button>
           @endif
 
+          @if ($isBuyer || $isSeller)
+            <a href="{{ route('contact', ['commande' => $order->id]) }}" class="text-brand text-sm hover:underline"
+              wire:navigate>Contacter le SAV à propos de cette commande</a>
+          @endif
+
           @if ($isBuyer)
             <p class="text-sm font-semibold text-zinc-900">Total payé : {{ Money::format($order->total) }}</p>
           @elseif ($isSeller)

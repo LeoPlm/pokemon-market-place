@@ -41,4 +41,12 @@ class DisputePolicy
     {
         return $user->canModerate() && $dispute->status === DisputeStatus::Open;
     }
+
+    /**
+     * Écrire dans le fil du litige : l'acheteur, le vendeur et l'équipe, tant qu'il est ouvert.
+     */
+    public function reply(User $user, Dispute $dispute): bool
+    {
+        return $dispute->status === DisputeStatus::Open && $this->view($user, $dispute);
+    }
 }

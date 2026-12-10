@@ -268,6 +268,14 @@ Le vendeur n'est pas stocké : c'est celui de l'annonce (`listing.seller`). Le s
 
 Choix : une table polymorphe plutôt qu'une table de journal par type d'élément. Une seule page « Journal » lit tout l'historique, dans l'ordre. Le motif de masquage d'une annonce y est lu (pas de colonne `motif_masquage` dans `listings`, contrairement aux commentaires du MCD).
 
+### Litiges et SAV (ajoutées le 10/12/2026, tâche n° 33)
+
+| Table | Entité MCD à ajouter | Colonnes | Association |
+|---|---|---|---|
+| `dispute_photos` | Photo de litige | id, dispute_id (FK, CASCADE), path, created_at | *Prouver* (Litige 0,n — Photo de litige 1,1). Fichiers sur le disque **privé**, servis seulement aux participants et à l'équipe (US-08) |
+| `dispute_messages` | Message de litige | id, dispute_id (FK, CASCADE), user_id (FK, RESTRICT), content (≤ 2 000), created_at | *Échanger* (Litige 0,n — Message 1,1), *Écrire* (Utilisateur 0,n — Message 1,1) : fil acheteur / vendeur / équipe |
+| `support_requests` | Réclamation | id, user_id (FK nullable, SET NULL : un visiteur peut écrire), order_id (FK nullable, SET NULL), name, email, subject, message, status (open, closed), timestamps | *Concerner* (Commande 0,n — Réclamation 0,1), RG-27 |
+
 ## 4. Contraintes posées en base
 
 La validation côté serveur reste la première ligne de défense. Les contraintes en base sont le **dernier filet de sécurité** : même un bug ou une requête directe ne peut pas enregistrer une donnée incohérente.
@@ -336,8 +344,6 @@ Le schéma actuel est **exactement** le MCD. Certaines règles demanderont des c
 
 | Besoin | Règle | Tâche Notion |
 |---|---|---|
-| Photos jointes à un litige | US-08 | n° 33 litiges |
-| Réclamations SAV rattachables à une commande | RG-27 | n° 33 SAV |
 | Avatar et bio de l'utilisateur | US-27 | n° 14 profil |
 | Notifications in-app | RG-12 | n° 34 notifications |
 

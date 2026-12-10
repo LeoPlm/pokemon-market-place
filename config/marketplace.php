@@ -83,4 +83,14 @@ return [
         'notify_after_minutes' => (int) env('MESSAGES_NOTIFY_AFTER_MINUTES', 10),
     ],
 
+    'disputes' => [
+        // Photos jointes à un litige (US-08) : même format que les photos d'annonce (RG-08)
+        'max_photos' => 4,
+    ],
+
+    'support' => [
+        // RG-27 : adresse email du SAV, affichée sur le site ; les réclamations du formulaire y sont envoyées
+        'email' => env('SUPPORT_EMAIL') ?: 'sav@pokemarket.test',
+    ],
+
 ];

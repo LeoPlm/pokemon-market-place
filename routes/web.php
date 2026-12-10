@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DisputePhotoController;
 use App\Http\Controllers\SellerOnboardingController;
 use App\Models\Listing;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,9 @@ Volt::route('recherche', 'listings.search')->name('search');
 Volt::route('annonces/{listing}-{slug}', 'listings.show')
     ->where(['listing' => '[0-9]+', 'slug' => '[a-z0-9-]+'])
     ->name('listings.show');
+
+// Contact et SAV (RG-27, US-26) : ouvert à tous, visiteurs compris (lien « Contact SAV » du footer)
+Volt::route('contact', 'support.contact')->name('contact');
 
 // Catalogue de référence : publics, visiteurs compris (US-01).
 // /extensions → /extensions/base-set → /extensions/base-set/dracaufeu-4 : le slug retrouve l'extension,
@@ -36,6 +40,12 @@ Route::middleware(['auth'])->group(function () {
     // Détail d'une commande (tâche n° 23) : acheteur, vendeur ou équipe (OrderPolicy::view, contrôlé dans mount()).
     // Sans « verified » : l'équipe et un compte suspendu doivent pouvoir suivre une commande en cours.
     Volt::route('commandes/{order}', 'orders.show')->name('orders.show');
+
+    // Litiges (tâche n° 33, RG-25, RG-26) : ouverture par l'acheteur, détail pour l'acheteur, le vendeur et
+    // l'équipe (DisputePolicy, contrôlée dans mount()). Les photos sont privées : servies après contrôle.
+    Volt::route('commandes/{order}/litige', 'disputes.create')->name('disputes.create');
+    Volt::route('litiges/{dispute}', 'disputes.show')->name('disputes.show');
+    Route::get('litiges/{dispute}/photos/{photo}', DisputePhotoController::class)->name('disputes.photo');
 
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
@@ -87,6 +97,8 @@ Route::middleware(['auth', 'can:access-backoffice'])->prefix('admin')->name('bac
     Volt::route('contenus-masques', 'backoffice.hidden')->name('hidden');
     Volt::route('utilisateurs', 'backoffice.users')->name('users');
     Volt::route('journal', 'backoffice.logs')->name('logs');
+    Volt::route('litiges', 'backoffice.disputes')->name('disputes');
+    Volt::route('sav', 'backoffice.support')->name('support');
 });
 
 require __DIR__.'/auth.php';
