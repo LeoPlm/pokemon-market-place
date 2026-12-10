@@ -73,9 +73,50 @@ curl -I https://pokemarket.duckdns.org     # HTTP/2 200
 
 Test externe du certificat : https://www.ssllabs.com/ssltest/ (domaine `pokemarket.duckdns.org`).
 
+## Docker de production (tâche 25)
+
+Fichiers dans le dépôt : [compose.prod.yml](../compose.prod.yml) et le dossier [docker/prod](../docker/prod), **un Dockerfile par service**.
+
+| Service | Image | Rôle |
+|---|---|---|
+| `web` | `docker/prod/web/Dockerfile` (Caddy 2) | Seul service exposé (80, 443, 443/udp). HTTPS automatique, en-têtes de sécurité, sert les assets et les photos, passe le reste à PHP-FPM |
+| `app` | `docker/prod/app/Dockerfile` (PHP 8.4-FPM) | L'application Laravel. Lance les migrations à son démarrage |
+| `queue` | même image que `app` | `queue:work` : emails, webhooks Stripe |
+| `scheduler` | même image que `app` | `schedule:work` : libération des réservations (RG-19), annulation à J+5 (RG-21), confirmation à J+7 (RG-23) |
+| `db` | `docker/prod/db/Dockerfile` (MySQL 8.4) | Base de données, **aucun port publié** |
+
+Choix à savoir justifier :
+
+- **Build en plusieurs étapes** : Composer (`--no-dev`) puis Node (`npm run build`) dans des étapes intermédiaires ; l'image finale ne contient ni Composer, ni Node, ni les paquets de dev (Pest, Larastan…), ni les tests.
+- **Aucun secret dans les images** : `.dockerignore` exclut `.env`. La configuration est injectée au démarrage (`env_file: .env`), et les caches Laravel (`config:cache`, `route:cache`, `view:cache`) sont construits par `docker/prod/app/entrypoint.sh` au démarrage du conteneur, pas dans l'image, puisque le cache de configuration contient les secrets.
+- **Utilisateur non-root** (`www-data`) ; le code appartient à root et n'est pas modifiable par PHP, seuls `storage/` et `bootstrap/cache/` sont accessibles en écriture.
+- **OPcache sans revérification des fichiers** (`validate_timestamps=0`) : le code ne change pas dans un conteneur.
+- **Volumes persistants** : `db_data` (base), `storage_public` (photos des annonces, partagé en lecture seule avec Caddy), `storage_logs`, `caddy_data` (certificats).
+- **`restart: unless-stopped`** et **healthchecks** (MySQL, PHP-FPM via `/ping`) : `app` attend que la base réponde, `web`, `queue` et `scheduler` attendent que `app` soit prêt (migrations faites).
+- La CI construit les images à chaque PR qui touche Docker ou les dépendances (`.github/workflows/docker.yml`).
+
+### Mettre en ligne (préprod, tâche 26)
+
+Sur le serveur, dans un dossier contenant le dépôt (`git clone`, puis `git pull` pour mettre à jour) :
+
+1. Arrêter la coquille, qui occupe les ports 80 et 443 : `cd /srv/pokemarket && docker compose down` (garder son volume `caddy_data` n'est pas nécessaire : Caddy redemandera un certificat une fois).
+2. Créer le `.env` **sur le serveur uniquement**, à partir de `.env.example`, avec au minimum :
+   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://pokemarket.duckdns.org`, `APP_KEY=` (générer avec `docker compose -f compose.prod.yml run --rm app php artisan key:generate --show`) ;
+   - `SITE_DOMAIN=pokemarket.duckdns.org` (domaine du certificat de Caddy) ;
+   - `DB_HOST=db` et des mots de passe forts pour `DB_PASSWORD` et `DB_ROOT_PASSWORD` ;
+   - `LOG_CHANNEL=stderr` (logs lisibles avec `docker compose logs`) ;
+   - SMTP réel (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`) ;
+   - clés Stripe de test et `STRIPE_WEBHOOK_SECRET` du webhook déclaré dans le tableau de bord Stripe (`https://pokemarket.duckdns.org/api/webhooks/stripe`, voir [paiement-stripe.md](paiement-stripe.md)).
+3. `chmod 600 .env`, puis `docker compose -f compose.prod.yml up -d --build`.
+4. Catalogue et données de démo : `docker compose -f compose.prod.yml exec app php artisan db:seed --force`.
+5. Vérifier : `docker compose -f compose.prod.yml ps` (tout « healthy » ou « Up »), `curl -I https://pokemarket.duckdns.org/up`.
+
+Mise à jour : `git pull && docker compose -f compose.prod.yml up -d --build` (les migrations passent au redémarrage d'`app`).
+
+Tester la prod sur sa machine : `HTTP_PORT=8080 HTTPS_PORT=8443 docker compose -f compose.prod.yml up -d --build`, puis https://localhost:8443 (certificat local de Caddy, à accepter). Arrêter avec `down -v`.
+
 ## Prochaines étapes
 
-1. **Docker de prod (tâche 25, Léo)** : image de l'application sans outils de dev ni secrets, services app, base, queue, scheduler.
-2. **Préprod (tâche 26)** : Caddy passe de `file_server` à `reverse_proxy` vers le conteneur de l'application ; `.env` de prod créé **sur le serveur uniquement**.
-3. Sauvegardes de la base et surveillance de disponibilité (tâche 42).
-4. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
+1. **Préprod (tâche 26)** : suivre « Mettre en ligne » ci-dessus.
+2. Sauvegardes de la base et surveillance de disponibilité (tâche 42).
+3. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.

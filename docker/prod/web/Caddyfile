@@ -1,0 +1,30 @@
+# Caddyfile de production. SITE_DOMAIN vient du .env du serveur (ex. pokemarket.duckdns.org).
+# Le DNS doit pointer vers le serveur et les ports 80/443 être ouverts.
+{$SITE_DOMAIN:localhost} {
+	root * /var/www/html/public
+
+	encode zstd gzip
+
+	# Assets Vite : leur nom contient une empreinte, ils peuvent être mis en cache un an
+	@assets path /build/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Les fichiers qui existent (assets, photos) sont servis par Caddy ; le reste passe à Laravel (index.php)
+	php_fastcgi app:9000 {
+		root /var/www/html/public
+	}
+	file_server
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	log {
+		output stdout
+	}
+}
