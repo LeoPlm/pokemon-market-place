@@ -118,6 +118,19 @@ test('acheteur, vendeur et modérateur échangent dans le litige ; un tiers n\'y
     $this->actingAs(User::factory()->create())->get(route('disputes.show', $dispute))->assertForbidden();
 });
 
+test('le fil du litige est protégé contre le spam', function () {
+    config(['marketplace.messages.per_minute' => 2]);
+    $dispute = openDispute($this->order, $this->buyer);
+
+    $component = Volt::actingAs($this->buyer)->test('disputes.show', ['dispute' => $dispute]);
+    foreach ([1, 2] as $n) {
+        $component->set('content', "Message {$n}")->call('reply')->assertHasNoErrors();
+    }
+    $component->set('content', 'Message 3')->call('reply')->assertHasErrors('content');
+
+    expect(DisputeMessage::count())->toBe(2);
+});
+
 test('le modérateur rembourse l\'acheteur : décision tracée (RG-26)', function () {
     $dispute = openDispute($this->order, $this->buyer);
 

@@ -6,7 +6,9 @@ use App\Enums\DisputeStatus;
 use App\Models\Dispute;
 use App\Models\DisputeMessage;
 use App\Support\Money;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -47,6 +49,13 @@ new #[Layout('components.layouts.public')] class extends Component {
     {
         $this->authorize('reply', $this->dispute);
         $this->validate(['content' => ['required', 'string', 'max:2000']], [], ['content' => 'message']);
+
+        // Anti-spam : même quota que la messagerie (marketplace.messages.per_minute)
+        $key = 'dispute-reply:' . auth()->id();
+        if (RateLimiter::tooManyAttempts($key, (int) config('marketplace.messages.per_minute'))) {
+            throw ValidationException::withMessages(['content' => 'Vous envoyez trop de messages. Réessayez dans ' . RateLimiter::availableIn($key) . ' secondes.']);
+        }
+        RateLimiter::hit($key, 60);
 
         $message = new DisputeMessage(['content' => trim($this->content)]);
         $message->forceFill(['dispute_id' => $this->dispute->id, 'user_id' => auth()->id()])->save();
