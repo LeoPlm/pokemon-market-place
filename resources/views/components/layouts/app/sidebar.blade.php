@@ -39,6 +39,10 @@
         <flux:navlist.item icon="chat-bubble-left-right" :href="route('messages.index')"
           :current="request()->routeIs('messages.index', 'conversations.start')" wire:navigate>Messages
         </flux:navlist.item>
+        @can('access-backoffice')
+          <flux:navlist.item icon="shield-check" :href="route('backoffice.dashboard')" wire:navigate>Back-office
+          </flux:navlist.item>
+        @endcan
       </flux:navlist.group>
     </flux:navlist>
 

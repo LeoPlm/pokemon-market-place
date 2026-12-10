@@ -72,12 +72,13 @@ class ListingPolicy
     }
 
     /**
-     * Masquer (modération) : toute annonce encore en ligne. Une annonce vendue fait partie de l'historique.
+     * Masquer (modération) : une annonce en vente. Une annonce vendue fait partie de l'historique.
+     * Pas pendant un paiement (réservée, 30 minutes au plus) : si l'acheteur paie, la vente doit pouvoir aboutir
+     * (le webhook passe l'annonce de « réservée » à « vendue »). Le modérateur réessaie après.
      */
     public function hide(User $user, Listing $listing): bool
     {
-        return $user->canModerate()
-            && in_array($listing->status, [ListingStatus::Available, ListingStatus::Reserved], true);
+        return $user->canModerate() && $listing->status === ListingStatus::Available;
     }
 
     public function unhide(User $user, Listing $listing): bool
