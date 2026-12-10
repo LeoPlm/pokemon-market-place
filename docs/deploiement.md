@@ -104,7 +104,8 @@ Sur le serveur, dans un dossier contenant le dépôt (`git clone`, puis `git pul
    - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://pokemarket.duckdns.org`, `APP_KEY=` (générer avec `docker compose -f compose.prod.yml run --rm app php artisan key:generate --show`) ;
    - `SITE_DOMAIN=pokemarket.duckdns.org` (domaine du certificat de Caddy) ;
    - `DB_HOST=db` et des mots de passe forts pour `DB_PASSWORD` et `DB_ROOT_PASSWORD` ;
-   - `LOG_CHANNEL=stderr` (logs lisibles avec `docker compose logs`) ;
+   - `LOG_CHANNEL=stderr` (logs lisibles avec `docker compose logs`) et `LOG_LEVEL=warning` ;
+   - `SESSION_SECURE_COOKIE=true` (cookie de session envoyé seulement en HTTPS, voir [securite.md](securite.md)) ;
    - SMTP réel (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`) ;
    - clés Stripe de test et `STRIPE_WEBHOOK_SECRET` du webhook déclaré dans le tableau de bord Stripe (`https://pokemarket.duckdns.org/api/webhooks/stripe`, voir [paiement-stripe.md](paiement-stripe.md)).
 3. `chmod 600 .env`, puis `docker compose -f compose.prod.yml up -d --build`.

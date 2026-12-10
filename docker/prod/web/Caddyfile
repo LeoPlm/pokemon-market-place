@@ -15,11 +15,17 @@
 	}
 	file_server
 
+	# En-têtes de sécurité (docs/securite.md). Mêmes valeurs que App\Http\Middleware\SecurityHeaders :
+	# Laravel les pose sur ses réponses, Caddy aussi sur les fichiers qu'il sert seul (photos, assets).
+	# « defer » : appliqués en dernier, ils remplacent ceux de Laravel au lieu de s'y ajouter (pas de doublon).
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		-Server
 		-X-Powered-By
 	}

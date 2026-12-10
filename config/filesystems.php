@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Pas de route storage/{path} : les fichiers privés (photos de litige) ne sont servis que par un
+            // contrôleur qui vérifie les droits (DisputePhotoController). Surface d'attaque en moins (docs/securite.md).
+            'serve' => false,
             'throw' => false,
         ],
 

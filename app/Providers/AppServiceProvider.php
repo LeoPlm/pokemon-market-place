@@ -5,8 +5,10 @@ namespace App\Providers;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -30,6 +32,11 @@ class AppServiceProvider extends ServiceProvider
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
         });
+
+        // Production : liens toujours en HTTPS, et commandes destructrices interdites (migrate:fresh, db:wipe…)
+        // pour qu'une erreur de manipulation sur le serveur ne vide pas la base
+        URL::forceHttps($this->app->isProduction());
+        DB::prohibitDestructiveCommands($this->app->isProduction());
 
         // Back office : réservé à l'équipe, et pas à un membre suspendu
         Gate::define('access-backoffice', fn (User $user) => $user->canModerate());
