@@ -134,7 +134,26 @@ La colonne s'appelle `card_condition` et non `condition`, car `CONDITION` est un
 | date_paiement | paid_at | timestamp, **non nul** (la commande naît payée, RG-20) |
 | date_expedition | shipped_at | timestamp, nullable |
 | date_reception | received_at | timestamp, nullable |
+| id_transfert_stripe | stripe_transfer_id | varchar, nullable, unique : versement au vendeur (RG-24) — ajouté le 10/12/2026 |
+| id_remboursement_stripe | stripe_refund_id | varchar, nullable, unique : remboursement de l'acheteur (RG-21, RG-22, RG-26) — ajouté le 10/12/2026 |
+| date_cloture | closed_at | timestamp, nullable : commande terminée ou remboursée — ajouté le 10/12/2026 |
 | prenom, nom, adresse, ville, code_postal, pays | shipping_first_name, shipping_last_name, shipping_address, shipping_city, shipping_postal_code, shipping_country | adresse **recopiée** |
+
+Cycle de vie (machine à états `OrderStatus::canTransitionTo()` + `Order::transitionTo()`, tâche n° 23) : `paid` → `shipped` (le vendeur saisit le suivi, RG-21) ou `refunded` (annulation par le vendeur, RG-22, ou tâche planifiée `orders:cancel-unshipped` à J+5, RG-21) ; `shipped` → `completed` (réception confirmée par l'acheteur ou par `orders:auto-confirm` à J+7, RG-23 : le vendeur est payé, RG-24) ou `disputed` (RG-25) ; `disputed` → `refunded` ou `completed` (décision du modérateur, RG-26).
+
+### Historique de commande → `order_status_history` (ajoutée le 10/12/2026, tâche n° 23)
+
+« Chaque transition est tracée (date, auteur) » : une ligne par changement de statut d'une commande, écrite par `Order::transitionTo()` (et une à la naissance de la commande).
+
+| MCD | Colonne | Type |
+|---|---|---|
+| id_historique | id | PK |
+| *Concerner* (Commande 0,n — Historique 1,1) | order_id | FK → orders, CASCADE |
+| *Effectuer* (Utilisateur 0,n — Historique 0,1) | user_id | FK → users, nullable (nul = action automatique : tâche planifiée ou webhook), SET NULL |
+| ancien_statut | from_status | varchar, nullable (nul à la naissance) |
+| nouveau_statut | to_status | varchar → `OrderStatus` |
+| motif | note | varchar(500), nullable (motif d'annulation, décision de litige) |
+| date | created_at | timestamp |
 
 ### Paiement → `checkouts` (ajoutée le 08/12/2026, tâche n° 21)
 
@@ -272,7 +291,7 @@ Ces CHECK ne sont créées que sous MySQL. Les tests en local tournent sur SQLit
 - 2 à 8 photos par annonce (RG-08) : une contrainte ne peut pas compter des lignes d'une autre table.
 - Une commande ne contient que des annonces d'un même vendeur (RG-18).
 - On ne note qu'une commande terminée, dans les 14 jours (RG-28).
-- Les transitions de statut autorisées (machine à états). Pour les annonces : `ListingStatus::canTransitionTo()` liste les transitions, et `Listing::transitionTo()` refuse les autres. Il fait une mise à jour conditionnelle (`UPDATE … WHERE status = <statut lu>`) pour qu'un changement concurrent, par exemple une réservation entre-temps, ne soit jamais écrasé.
+- Les transitions de statut autorisées (machine à états). Pour les commandes, même principe : `OrderStatus::canTransitionTo()` et `Order::transitionTo()`, qui écrit aussi l'historique. Pour les annonces : `ListingStatus::canTransitionTo()` liste les transitions, et `Listing::transitionTo()` refuse les autres. Il fait une mise à jour conditionnelle (`UPDATE … WHERE status = <statut lu>`) pour qu'un changement concurrent, par exemple une réservation entre-temps, ne soit jamais écrasé.
 
 ### Suppressions (ON DELETE)
 
@@ -291,6 +310,7 @@ Ces CHECK ne sont créées que sous MySQL. Les tests en local tournent sur SQLit
 - **`suspended_at` plutôt qu'un booléen `suspension`.** Il contient la même information (nul = actif), avec en plus la date de la suspension.
 - **`$fillable` limité dans les modèles.** Seuls les champs qu'un utilisateur a le droit de saisir sont remplissables en masse. `role`, `suspended_at`, `seller_id`, `status`, les montants… ne le sont pas. Ça bloque l'attaque par *mass assignment*, où quelqu'un ajouterait `role=admin` dans un formulaire.
 - **Table technique `stripe_events` (hors MCD, 08/12/2026).** Elle garde l'id (`evt_…`, clé primaire), le type et la date de traitement de chaque événement de webhook reçu. Stripe renvoie un événement tant qu'il n'a pas reçu de réponse : grâce à la clé primaire, un doublon est ignoré par la base elle-même, et un paiement ne crée jamais deux commandes (RG-20). Elle ne figure pas dans le MCD car elle ne décrit pas le métier mais le dialogue avec le prestataire de paiement. Détails : [paiement-stripe.md](paiement-stripe.md).
+- **Appels à Stripe sous verrou, dans la transaction (tâche n° 23).** Verser au vendeur ou rembourser l'acheteur se fait pendant que la commande est verrouillée (`lockForUpdate`) : si Stripe échoue, la transaction est annulée et la commande garde son statut, l'action pourra être relancée. Chaque appel porte une clé d'idempotence (`payout-order-{id}`, `refund-order-{id}`) : même rejoué, Stripe ne verse ou ne rembourse qu'une fois.
 - **Index.** MySQL indexe déjà les clés étrangères. On ajoute des index sur les colonnes filtrées par la recherche (US-02) : statut + prix, statut + date, état, édition, langue, gradée, rareté et nom de carte.
 
 ---
@@ -301,8 +321,6 @@ Le schéma actuel est **exactement** le MCD. Certaines règles demanderont des c
 
 | Besoin | Règle | Tâche Notion |
 |---|---|---|
-| Ids Stripe du versement au vendeur et du remboursement | RG-24, RG-26, traçabilité | n° 23 séquestre |
-| Historique daté des changements de statut | « chaque transition est tracée », US-06 | n° 23 séquestre |
 | Photos jointes à un litige | US-08 | n° 33 litiges |
 | Réclamations SAV rattachables à une commande | RG-27 | n° 33 SAV |
 | Avatar et bio de l'utilisateur | US-27 | n° 14 profil |

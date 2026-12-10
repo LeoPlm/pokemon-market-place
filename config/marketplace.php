@@ -63,4 +63,13 @@ return [
         ],
     ],
 
+    'orders' => [
+        // RG-21 : délai d'expédition du vendeur, en jours. Passé ce délai : annulation et remboursement intégral
+        'shipping_deadline_days' => (int) env('ORDER_SHIPPING_DEADLINE_DAYS', 5),
+
+        // RG-23 : sans action de l'acheteur, la réception est confirmée automatiquement ce nombre de jours
+        // après l'expédition (sauf litige ouvert, RG-25)
+        'auto_confirm_days' => (int) env('ORDER_AUTO_CONFIRM_DAYS', 7),
+    ],
+
 ];

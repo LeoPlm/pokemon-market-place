@@ -37,4 +37,12 @@ class OrderPolicy
     {
         return $order->buyer()->is($user) && $order->status === OrderStatus::Shipped;
     }
+
+    /**
+     * Annuler la vente (RG-22) : le vendeur, avant l'expédition. L'acheteur ne peut pas annuler après paiement.
+     */
+    public function cancel(User $user, Order $order): bool
+    {
+        return $order->status === OrderStatus::Paid && $order->isSoldBy($user);
+    }
 }

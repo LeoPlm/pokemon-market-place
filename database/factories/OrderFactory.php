@@ -68,6 +68,8 @@ class OrderFactory extends Factory
         return $this->shipped()->state(fn (array $attributes) => [
             'status' => OrderStatus::Completed,
             'received_at' => now(),
+            'closed_at' => now(),
+            'stripe_transfer_id' => 'tr_'.Str::random(24),
         ]);
     }
 
@@ -75,6 +77,8 @@ class OrderFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => OrderStatus::Refunded,
+            'closed_at' => now(),
+            'stripe_refund_id' => 're_'.Str::random(24),
         ]);
     }
 }

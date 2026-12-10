@@ -40,7 +40,22 @@ Panier ──« Payer »──▶ StartCheckout ──▶ page Stripe Checkout �
 | `checkout.session.expired` | Libération des annonces (`ReleaseCheckout`), avant même la tâche planifiée |
 | `account.updated` | Relecture du compte vendeur chez Stripe (`SyncSellerAccount`, RG-02) |
 
-Pas besoin de `payment_intent.payment_failed` : avec Checkout, une carte refusée n'arrête pas le paiement, l'acheteur réessaie sur la même page, qui finit par aboutir ou expirer. Les remboursements (`charge.refunded`) seront lancés par notre propre code (tâche n° 23), qui mettra la commande à jour au moment du remboursement.
+Pas besoin de `payment_intent.payment_failed` : avec Checkout, une carte refusée n'arrête pas le paiement, l'acheteur réessaie sur la même page, qui finit par aboutir ou expirer. Ni de `charge.refunded` : les remboursements sont lancés par notre propre code, qui met la commande à jour au même moment.
+
+Un paiement validé **après** la libération de sa réservation (cas rare : webhook très en retard) ne crée pas de commande, les cartes ont pu être revendues : `CompleteCheckout` rembourse aussitôt l'acheteur.
+
+## Le séquestre (tâche n° 23)
+
+Modèle « separate charges and transfers » : l'acheteur paie la plateforme, qui garde l'argent jusqu'à la fin de la commande. Il n'en sort que de deux façons :
+
+| Sortie | Quand | Action | Appel Stripe |
+|---|---|---|---|
+| Vers le vendeur : prix + port (RG-17, RG-24) | l'acheteur confirme la réception, ou `orders:auto-confirm` 7 jours après l'expédition (RG-23), ou un modérateur tranche en sa faveur (RG-26) | `ConfirmReception` → `ReleaseFunds` | `transfers.create` vers son compte Connect, avec `source_transaction` = le paiement de l'acheteur |
+| Vers l'acheteur : tout, frais de protection compris | le vendeur annule avant l'expédition (RG-22), `orders:cancel-unshipped` 5 jours sans expédition (RG-21), ou un modérateur tranche en faveur de l'acheteur (RG-26) | `RefundOrder` | `refunds.create` sur le paiement |
+
+Les frais de protection (RG-14) restent sur le compte de la plateforme : c'est sa rémunération. Les identifiants du transfert (`tr_…`) et du remboursement (`re_…`) sont gardés dans la commande, chaque changement de statut dans `order_status_history`.
+
+Les deux tâches planifiées tournent toutes les heures (`routes/console.php`). Délais réglables dans le `.env` : `ORDER_SHIPPING_DEADLINE_DAYS`, `ORDER_AUTO_CONFIRM_DAYS`.
 
 ## Tester en local avec la Stripe CLI
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Checkout;
 use App\Models\Listing;
+use App\Models\Order;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use RuntimeException;
@@ -163,6 +164,70 @@ class StripeConnect
         }
 
         return $session->status === 'expired';
+    }
+
+    /**
+     * Fin du séquestre côté vendeur (RG-24) : transfère au compte Stripe du vendeur le prix des cartes + le port
+     * (RG-17), la plateforme garde les frais de protection. Renvoie l'identifiant du transfert (tr_…).
+     *
+     * source_transaction rattache le transfert au paiement de l'acheteur : Stripe l'exécute même si les fonds
+     * ne sont pas encore disponibles sur le solde de la plateforme, et il ne peut pas dépasser ce paiement.
+     * La clé d'idempotence empêche un double versement si l'action est relancée (deux clics, tâche rejouée).
+     *
+     * @throws ApiErrorException
+     */
+    public function transferToSeller(Order $order, User $seller): string
+    {
+        if ($seller->stripe_account_id === null || $order->stripe_payment_intent_id === null) {
+            throw new RuntimeException("Commande {$order->id} : compte vendeur ou paiement Stripe inconnu.");
+        }
+
+        $paymentIntent = $this->client()->paymentIntents->retrieve($order->stripe_payment_intent_id);
+
+        $transfer = $this->client()->transfers->create([
+            'amount' => $order->sellerPayout(),
+            'currency' => (string) config('marketplace.checkout.currency'),
+            'destination' => $seller->stripe_account_id,
+            'source_transaction' => $paymentIntent->latest_charge,
+            'transfer_group' => $paymentIntent->transfer_group,
+            'metadata' => ['order_id' => (string) $order->id],
+        ], ['idempotency_key' => 'payout-order-'.$order->id]);
+
+        return $transfer->id;
+    }
+
+    /**
+     * Rembourse intégralement l'acheteur d'une commande, frais de protection compris (RG-21, RG-22, RG-26).
+     * Renvoie l'identifiant du remboursement (re_…).
+     *
+     * @throws ApiErrorException
+     */
+    public function refundOrder(Order $order): string
+    {
+        if ($order->stripe_payment_intent_id === null) {
+            throw new RuntimeException("Commande {$order->id} : paiement Stripe inconnu.");
+        }
+
+        return $this->refundPayment($order->stripe_payment_intent_id, 'refund-order-'.$order->id, ['order_id' => (string) $order->id]);
+    }
+
+    /**
+     * Rembourse intégralement un paiement. Sert aussi pour un paiement arrivé après la libération de sa réservation
+     * (les cartes ont pu être revendues) : l'acheteur ne doit pas payer pour rien.
+     *
+     * @param  array<string, string>  $metadata
+     *
+     * @throws ApiErrorException
+     */
+    public function refundPayment(string $paymentIntentId, string $idempotencyKey, array $metadata = []): string
+    {
+        $refund = $this->client()->refunds->create([
+            'payment_intent' => $paymentIntentId,
+            'reason' => 'requested_by_customer',
+            'metadata' => $metadata,
+        ], ['idempotency_key' => $idempotencyKey]);
+
+        return $refund->id;
     }
 
     /**
