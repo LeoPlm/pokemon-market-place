@@ -53,10 +53,8 @@ new #[Layout('components.layouts.backoffice')] class extends Component {
     <livewire:backoffice.reports-table :limit="5" />
   </section>
 
-  @if (view()->exists('livewire.backoffice.disputes-list'))
-    <section class="space-y-3">
-      <h2 class="font-display text-xl font-bold">Litiges ouverts</h2>
-      <livewire:backoffice.disputes-list :limit="3" />
-    </section>
-  @endif
+  <section class="space-y-3">
+    <h2 class="font-display text-xl font-bold">Litiges ouverts</h2>
+    <livewire:backoffice.disputes-list :limit="3" />
+  </section>
 </div>

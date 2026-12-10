@@ -8,11 +8,13 @@
 @php
   $pendingReports = App\Models\Report::query()->where('status', App\Enums\ReportStatus::Pending)->count();
   $openDisputes = App\Models\Dispute::query()->where('status', App\Enums\DisputeStatus::Open)->count();
+  $openSupport = App\Models\SupportRequest::query()->where('status', 'open')->count();
   $links = [
       ['route' => 'backoffice.dashboard', 'label' => 'Tableau de bord'],
       ['route' => 'backoffice.reports', 'label' => "Signalements ({$pendingReports})"],
       ['route' => 'backoffice.disputes', 'label' => "Litiges ({$openDisputes})"],
       ['route' => 'backoffice.hidden', 'label' => 'Contenus masqués'],
+      ['route' => 'backoffice.support', 'label' => "SAV ({$openSupport})"],
       ['route' => 'backoffice.users', 'label' => 'Utilisateurs'],
       ['route' => 'backoffice.logs', 'label' => 'Journal'],
   ];
