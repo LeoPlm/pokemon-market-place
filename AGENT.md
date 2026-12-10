@@ -60,7 +60,7 @@ Chaque décision technique doit servir un de ces critères.
 
 Décisions encore ouvertes (carte Trello « Trancher les décisions techniques ») : stockage des photos (volume Docker local ou S3-compatible), back-office fait main ou avec Filament, choix du VPS et du registrar. **Ne pas trancher seul : signaler et demander.**
 
-Docker de dev (en place) : un seul `Dockerfile` à la racine (`php:8.4-cli` + Composer + Node 24) et un `compose.yml` (projet `pokemon-market-place`) avec 3 services : `app` (installe les dépendances, migre, puis lance `artisan serve`, `queue:listen`, `schedule:work` (tâches planifiées de `routes/console.php`) et Vite ensemble), `db` (`mysql:8.4`, volume nommé) et `mailpit`. `vendor` et `node_modules` sont dans des volumes nommés (performances sous Windows). La prod aura ses propres Dockerfiles et son compose (tâches 25 et 40) : voir [docs/deploiement.md](docs/deploiement.md).
+Docker de dev (en place) : un seul `Dockerfile` à la racine (`php:8.4-cli` + Composer + Node 24) et un `compose.yml` (projet `pokemon-market-place`) avec 3 services : `app` (installe les dépendances, migre, puis lance `artisan serve`, `queue:listen`, `schedule:work` (tâches planifiées de `routes/console.php`) et Vite ensemble), `db` (`mysql:8.4`, volume nommé) et `mailpit`. `vendor` et `node_modules` sont dans des volumes nommés (performances sous Windows). Prod (tâche 25) : `compose.prod.yml` et un Dockerfile par service dans `docker/prod/` (`web` Caddy, `app` PHP-FPM réutilisé par `queue` et `scheduler`, `db` MySQL), images sans secrets ni outils de dev, utilisateur non-root, caches Laravel construits au démarrage : voir [docs/deploiement.md](docs/deploiement.md).
 
 ---
 
