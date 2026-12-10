@@ -385,7 +385,18 @@ Appliquer le **cahier des charges fonctionnel**, plus récent que les cartes Tre
 
 Ordre des tâches (Notion, colonne « Ordre ») : 1 SGBD (✅ MySQL) → 2 VPS/domaine → 3 dépôt GitHub + Gitflow → 4 init Laravel (starter kit Livewire) → 5 Docker dev → 6 CI → 7 préparation VPS → 8 coquille HTTPS → 9 migrations et modèles → 10 tokens Figma + layout + composants Blade → 11 auth → 12 rôles et Policies → 13 import catalogue → 14 profils → 15 pages catalogue → 16 créer une annonce → 17 gérer mes annonces → 18 fiche annonce → 19 recherche → 20 Stripe Connect → 21 panier + Checkout → 22 webhooks → 23 cycle de vie commande et séquestre → 24 tableau de bord → 25 Docker prod v1 → 26 préprod → 27 accueil → 28 messagerie → 29 notation → 30 commentaires → 31 back-office → 32 signalements → 33 litiges et SAV → 34 emails et notifications → 35 pages légales et erreurs → 36 API REST v1 → 37 tests critiques → 38 données de démo → 39 audit sécurité → 40 Docker prod final → 41 mise en prod → 42 sauvegardes et uptime → 43 recette → 44-46 soutenance → 47-50 bonus (OAuth/2FA, SEO, déploiement auto, Sentry/GlitchTip).
 
-**État au 10/12/2026** : faits côté Léo : 1 à 13, 15 à 23 (panier, Checkout, webhooks, séquestre), 25 (Docker de prod), 28 (messagerie), 31 (back-office), 33 (litiges et SAV) ; PR #18 à #22 mergées, back-office et litiges en PR. Reste côté José : 14, 24, 26 (préprod : voir docs/deploiement.md), 27, 29, 30, 32, 34, 35, 38. Puis 36-37, 39-43 et la soutenance. Vérifier le Notion pour l'état à jour.
+**État au 10/12/2026.** Vérifier le Notion pour l'état à jour.
+
+- **Fait côté Léo** (toutes ses tâches de code) :
+  - 1 à 13 ;
+  - 15 à 23 : panier, Checkout, webhooks, séquestre ;
+  - 25 et 40 : Docker de prod ;
+  - 28 messagerie, 31 back-office, 33 litiges et SAV ;
+  - 36 API REST v1 ;
+  - 37 tests critiques, dont le parcours complet dans `tests/Feature/Journeys` ;
+  - 39 audit de sécurité.
+- **Reste côté José** : 14, 24, 26 (préprod : voir docs/deploiement.md), 27, 29, 30, 32, 34, 35, 38, 41, 42.
+- **Ensuite** : 43 (recette) et la soutenance.
 
 ---
 
