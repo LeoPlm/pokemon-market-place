@@ -79,4 +79,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('settings/seller/refresh', [SellerOnboardingController::class, 'refresh'])->name('seller.onboarding.refresh');
 });
 
+// Back-office de modération (tâche n° 31) : réservé à l'équipe non suspendue (Gate « access-backoffice »).
+// Chaque action repasse en plus par la Policy de l'élément visé.
+Route::middleware(['auth', 'can:access-backoffice'])->prefix('admin')->name('backoffice.')->group(function () {
+    Volt::route('/', 'backoffice.dashboard')->name('dashboard');
+    Volt::route('signalements', 'backoffice.reports')->name('reports');
+    Volt::route('contenus-masques', 'backoffice.hidden')->name('hidden');
+    Volt::route('utilisateurs', 'backoffice.users')->name('users');
+    Volt::route('journal', 'backoffice.logs')->name('logs');
+});
+
 require __DIR__.'/auth.php';

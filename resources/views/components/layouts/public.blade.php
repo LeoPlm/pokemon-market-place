@@ -90,6 +90,10 @@
               @if ($hasListings)
                 <flux:menu.item :href="route('orders.sales')" icon="banknotes" wire:navigate>Mes ventes</flux:menu.item>
               @endif
+              @can('access-backoffice')
+                <flux:menu.item :href="route('backoffice.dashboard')" icon="shield-check" wire:navigate>Back-office
+                </flux:menu.item>
+              @endcan
               <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Paramètres</flux:menu.item>
               <flux:menu.separator />
               <form method="POST" action="{{ route('logout') }}">

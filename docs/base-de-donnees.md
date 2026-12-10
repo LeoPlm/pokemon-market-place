@@ -253,6 +253,21 @@ Le vendeur n'est pas stocké : c'est celui de l'annonce (`listing.seller`). Le s
 
 ---
 
+### Journal de modération → `moderation_logs` (ajoutée le 10/12/2026, tâche n° 31)
+
+« Journal des actions de modération » (Trello) : qui a fait quoi, sur quoi, quand et pourquoi. Écrite par les actions de `app/Actions/Moderation` (et par la décision d'un litige, tâche n° 33).
+
+| MCD | Colonne | Type |
+|---|---|---|
+| id_journal | id | PK |
+| *Moderer* (Utilisateur 0,n — Journal 0,1) | moderator_id | FK → users, nullable (nul = action automatique), RESTRICT |
+| action | action | varchar → `ModerationAction` (annonce masquée, commentaire réaffiché, signalement classé, compte suspendu, rôle modifié, litige tranché…) |
+| élément visé | subject_type, subject_id | polymorphe : annonce, commentaire, signalement, utilisateur, litige |
+| motif | reason | varchar(500), nullable : motif communiqué à l'auteur (RG-12) |
+| date | created_at | timestamp |
+
+Choix : une table polymorphe plutôt qu'une table de journal par type d'élément. Une seule page « Journal » lit tout l'historique, dans l'ordre. Le motif de masquage d'une annonce y est lu (pas de colonne `motif_masquage` dans `listings`, contrairement aux commentaires du MCD).
+
 ## 4. Contraintes posées en base
 
 La validation côté serveur reste la première ligne de défense. Les contraintes en base sont le **dernier filet de sécurité** : même un bug ou une requête directe ne peut pas enregistrer une donnée incohérente.
