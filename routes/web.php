@@ -79,6 +79,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('mes-achats', 'orders.purchases')->name('orders.purchases');
     Volt::route('mes-ventes', 'orders.sales')->name('orders.sales');
 
+    // Signalements (tâche n° 32, RG-13) : droit contrôlé dans mount() (ReportPolicy::create)
+    Volt::route('signaler/annonce/{listing}', 'reports.create')->name('reports.create');
+    Volt::route('signaler/commentaire/{comment}', 'reports.create')->name('reports.comment');
+
     // Messagerie privée (tâche n° 28, RG-31) : email vérifié pour écrire (RG-01), contrôles dans le composant.
     // « Contacter le vendeur » (conversations.start) n'écrit rien en base : la conversation naît au premier message.
     Volt::route('messages/annonce/{listing}', 'messages.index')->name('conversations.start');

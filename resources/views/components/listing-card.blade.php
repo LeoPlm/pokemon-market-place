@@ -3,7 +3,7 @@
   <x-listing-card :listing="$listing" />  ou, avec un lien :  <x-listing-card :listing="$listing" :href="…" />
 
   Relations à charger à l'avance pour éviter une requête par carte (problème N+1) :
-  Listing::with(['card.set', 'seller', 'photos' => fn ($q) => $q->where('position', 1)])
+  Listing::with(['card.set', 'seller' => fn ($q) => $q->withRating(), 'photos' => fn ($q) => $q->where('position', 1)])
 --}}
 @props(['listing', 'href' => null])
 
@@ -38,7 +38,11 @@
       {{ $listing->conditionLabel() }} · {{ $listing->edition->label() }} · {{ $listing->language->shortLabel() }}
     </p>
     <p class="font-display text-brand text-lg font-bold">{{ $listing->formattedPrice() }}</p>
-    {{-- La note moyenne du vendeur (★ 4,8) s'ajoutera ici avec la notation (tâche n° 29) --}}
-    <p class="text-xs text-zinc-500">{{ $listing->seller->username }}</p>
+    <p class="truncate text-xs text-zinc-500">
+      @if ($listing->seller->ratingCount() > 0)
+        <x-seller-rating :seller="$listing->seller" /> ·
+      @endif
+      {{ $listing->seller->username }}
+    </p>
   </div>
 </article>

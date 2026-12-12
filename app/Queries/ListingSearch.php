@@ -57,7 +57,7 @@ class ListingSearch
             // Seules les annonces en vente : ni réservées, ni vendues, ni retirées, ni masquées
             ->where('status', ListingStatus::Available)
             // Tout ce qu'affiche la carte d'annonce, chargé à l'avance : 4 requêtes au total, pas 3 par carte
-            ->with(['card.set', 'seller', 'photos' => fn ($photos) => $photos->where('position', 1)]);
+            ->with(['card.set', 'seller' => fn ($seller) => $seller->withRating(), 'photos' => fn ($photos) => $photos->where('position', 1)]);
 
         // Texte : nom de la carte ou de l'extension, en français ou en anglais (Card::scopeSearch)
         if (trim($this->text) !== '') {

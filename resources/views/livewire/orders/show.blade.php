@@ -337,6 +337,13 @@ new #[Layout('components.layouts.public')] class extends Component {
     </aside>
   </div>
 
+  {{-- Notation du vendeur, une fois la commande terminée (tâche n° 29) --}}
+  @if ($status === OrderStatus::Completed)
+    <div class="mt-6">
+      <livewire:orders.review :order="$order" :key="'review-' . $order->id" />
+    </div>
+  @endif
+
   {{-- Historique : chaque transition tracée, avec sa date et son auteur --}}
   <section class="mt-6 rounded-lg border border-zinc-200 bg-white p-5">
     <h2 class="text-base font-semibold text-zinc-900">Historique</h2>

@@ -83,6 +83,29 @@ return [
         'notify_after_minutes' => (int) env('MESSAGES_NOTIFY_AFTER_MINUTES', 10),
     ],
 
+    'reviews' => [
+        // RG-28 : l'acheteur peut noter le vendeur pendant ce nombre de jours après la fin de la commande
+        'window_days' => (int) env('REVIEW_WINDOW_DAYS', 14),
+        'max_length' => 500,
+    ],
+
+    'comments' => [
+        // RG-30 : longueur maximale d'un commentaire, et anti-spam (commentaires par minute et par utilisateur)
+        'max_length' => 500,
+        'per_minute' => (int) env('COMMENTS_PER_MINUTE', 5),
+    ],
+
+    'reports' => [
+        // RG-13 : au-delà de ce nombre de signalements distincts, l'annonce est masquée automatiquement
+        'auto_hide_above' => (int) env('REPORTS_AUTO_HIDE_ABOVE', 3),
+
+        // Anti-abus : signalements envoyés par heure et par utilisateur
+        'per_hour' => (int) env('REPORTS_PER_HOUR', 10),
+
+        // Motifs proposés (US-12) : liste blanche du formulaire
+        'reasons' => ['Contrefaçon', 'Photos trompeuses', 'Arnaque suspectée', 'Propos injurieux ou haineux', 'Contenu inapproprié ou hors sujet', 'Autre'],
+    ],
+
     'disputes' => [
         // Photos jointes à un litige (US-08) : même format que les photos d'annonce (RG-08)
         'max_photos' => 4,

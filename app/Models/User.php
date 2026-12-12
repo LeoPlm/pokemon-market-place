@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -139,6 +140,51 @@ class User extends Authenticatable implements MustVerifyEmail
     public function unsuspend(): void
     {
         $this->forceFill(['suspended_at' => null])->save();
+    }
+
+    /**
+     * Charge la note moyenne et le nombre d'avis reçus (RG-29) avec les utilisateurs, sans requête par vendeur :
+     * Listing::with(['seller' => fn ($seller) => $seller->withRating()]).
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithRating(Builder $query): void
+    {
+        $query->addSelect([
+            'rating_average' => Review::query()->receivedByColumn('users.id')->selectRaw('avg(rating)'),
+            'rating_count' => Review::query()->receivedByColumn('users.id')->selectRaw('count(*)'),
+        ]);
+    }
+
+    /**
+     * Nombre d'avis reçus comme vendeur.
+     */
+    public function ratingCount(): int
+    {
+        return (int) $this->loadRating()->getAttribute('rating_count');
+    }
+
+    /**
+     * Note moyenne au dixième, à la française : « 4,8 ». Nulle sans avis (RG-29).
+     */
+    public function ratingLabel(): ?string
+    {
+        return $this->ratingCount() === 0 ? null : number_format((float) $this->getAttribute('rating_average'), 1, ',', '');
+    }
+
+    /**
+     * Relit la note si elle n'a pas été chargée par withRating().
+     */
+    private function loadRating(): self
+    {
+        if (! array_key_exists('rating_count', $this->attributes)) {
+            $reviews = Review::query()->receivedBy($this);
+            $this->setAttribute('rating_average', (clone $reviews)->avg('rating'));
+            $this->setAttribute('rating_count', $reviews->count());
+            $this->syncOriginalAttributes(['rating_average', 'rating_count']);
+        }
+
+        return $this;
     }
 
     /**

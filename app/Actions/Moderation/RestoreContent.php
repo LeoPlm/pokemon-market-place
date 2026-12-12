@@ -4,6 +4,7 @@ namespace App\Actions\Moderation;
 
 use App\Enums\ListingStatus;
 use App\Enums\ModerationAction;
+use App\Enums\ReportStatus;
 use App\Models\Comment;
 use App\Models\Listing;
 use App\Models\ModerationLog;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Réafficher un contenu masqué (masquée → disponible pour une annonce). Journalisé.
+ * Les signalements encore en attente (masquage automatique, RG-13) sont classés : le contenu vient d'être vérifié.
  * Le droit (policy unhide) est contrôlé avant l'appel.
  */
 class RestoreContent
@@ -24,6 +26,8 @@ class RestoreContent
             } else {
                 $content->forceFill(['is_hidden' => false, 'hidden_reason' => null])->save();
             }
+
+            $content->reports()->where('status', ReportStatus::Pending)->update(['status' => ReportStatus::Dismissed]);
 
             ModerationLog::record(
                 $moderator,
