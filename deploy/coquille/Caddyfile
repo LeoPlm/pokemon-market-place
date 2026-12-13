@@ -1,0 +1,16 @@
+# Caddy obtient et renouvelle seul le certificat Let's Encrypt pour ce domaine
+# (le DNS doit pointer vers le serveur et les ports 80/443 être ouverts).
+pokemarket.duckdns.org {
+	root * /srv
+	file_server
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

@@ -1,0 +1,30 @@
+# Coquille de production : Caddy seul, qui sert une page statique en HTTPS.
+# But : valider le DNS (DuckDNS), le pare-feu et le certificat Let's Encrypt avant la vraie application.
+# Sur le serveur : cd /srv/pokemarket && docker compose up -d
+#
+# Plus tard, Caddy restera le point d'entrée : son Caddyfile passera de « file_server »
+# à « reverse_proxy » vers le conteneur de l'application Laravel (Docker de prod, tâche 25).
+
+name: pokemarket
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      # Seuls ports publiés sur Internet. Attention : un port publié par Docker contourne ufw,
+      # donc ne jamais publier la base de données (3306) en production.
+      - "80:80"       # HTTP : défi Let's Encrypt + redirection automatique vers HTTPS
+      - "443:443"     # HTTPS
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      # Certificats et clés : volume persistant, sinon chaque redémarrage redemande un certificat
+      # et Let's Encrypt finit par bloquer le domaine (limites de fréquence).
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

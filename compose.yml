@@ -1,0 +1,81 @@
+# Environnement de développement : docker compose up
+#   Application : http://localhost:8001
+#   Mailpit     : http://localhost:8025
+# Les identifiants de la base sont lus dans le fichier .env (non versionné).
+
+name: pokemon-market-place
+
+services:
+  app:
+    build: .
+    ports:
+      - "8001:8000"   # Laravel
+      # Vite (rechargement à chaud). 5173 par défaut ; si ce port est déjà pris sur ta machine,
+      # définis FORWARD_VITE_PORT=5174 (par ex.) dans ton .env (vite.config.js lit la même variable).
+      - "${FORWARD_VITE_PORT:-5173}:${FORWARD_VITE_PORT:-5173}"
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+      - node_modules:/var/www/html/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    # Au démarrage : active les hooks Git du projet (.githooks : linters avant commit/push),
+    # installe les dépendances, applique les migrations, relie les photos publiques, puis lance serveur + queue + scheduler + Vite
+    command: >
+      sh -c "git config core.hooksPath .githooks
+      && composer install --no-interaction
+      && npm install
+      && php artisan migrate --force
+      && php artisan storage:link --force
+      && npx concurrently --names server,queue,schedule,vite
+      'php artisan serve --host=0.0.0.0 --port=8000'
+      'php artisan queue:listen --tries=1'
+      'php artisan schedule:work'
+      'npm run dev'"
+
+  db:
+    image: mysql:8.4
+    ports:
+      # Port publié sur la machine (pour un client SQL comme DBeaver). 3306 par défaut ;
+      # si ce port est déjà pris sur ta machine, définis FORWARD_DB_PORT=3307 (par ex.) dans ton .env.
+      # L'application, elle, joint toujours la base en interne sur db:3306.
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"   # interface web des emails de test
+
+  # Webhooks Stripe en local (tâche n° 22), facultatif : docker compose --profile stripe up -d
+  # Stripe ne peut pas joindre localhost : la Stripe CLI reçoit les événements du compte de test
+  # et les fait suivre au conteneur app. Au démarrage, elle affiche le secret de signature (whsec_…)
+  # à recopier dans STRIPE_WEBHOOK_SECRET : docker compose logs stripe. Voir docs/paiement-stripe.md.
+  stripe:
+    image: stripe/stripe-cli:latest
+    profiles: ["stripe"]
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET:-}   # clé de test sk_test_…, lue dans le .env
+    command: >
+      listen --forward-to app:8000/api/webhooks/stripe
+      --events checkout.session.completed,checkout.session.expired,account.updated
+    depends_on:
+      - app
+
+volumes:
+  db_data:
+  vendor:
+  node_modules:
