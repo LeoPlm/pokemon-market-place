@@ -15,7 +15,7 @@
           'Pourquoi activer un compte Stripe ?' =>
               'Stripe vérifie votre identité et verse l\'argent sur votre compte bancaire. Vos coordonnées bancaires ne passent jamais par notre site.',
           'Quelles cartes puis-je vendre ?' =>
-              'Les cartes de 1ʳᵉ génération présentes dans le catalogue : Set de Base, Jungle, Fossile, Set de Base 2, Team Rocket, Gym Heroes, Gym Challenge et les promos Wizards.',
+              'Les cartes de 1ʳᵉ génération présentes dans le catalogue : Set de Base, Jungle, Fossile, Base Set 2, Team Rocket, Gym Heroes, Gym Challenge et les promos Wizards.',
           'Puis-je modifier mon annonce ?' =>
               'Oui, tant qu\'elle n\'est ni réservée ni vendue. Vous pouvez aussi la retirer puis la remettre en vente.',
       ],

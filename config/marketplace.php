@@ -122,6 +122,16 @@ return [
         'host' => env('LEGAL_HOST') ?: 'Serveur privé virtuel (VPS) situé à Paris, France',
     ],
 
+    'demo' => [
+        // Données de démo (DemoSeeder). Mot de passe commun aux comptes de démo. Vide en production : un mot de
+        // passe aléatoire est généré et affiché une seule fois
+        'password' => env('DEMO_PASSWORD'),
+
+        // Compte Stripe Express de test, déjà activé (acct_…), donné au vendeur principal : les versements et
+        // remboursements des commandes de démo fonctionnent alors réellement, en mode test
+        'stripe_account' => env('DEMO_STRIPE_ACCOUNT'),
+    ],
+
     'api' => [
         // API REST v1 (tâche n° 36) : requêtes par minute, par utilisateur connecté ou par adresse IP
         'per_minute' => (int) env('API_PER_MINUTE', 60),
