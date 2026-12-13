@@ -3,26 +3,32 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
+use App\Notifications\Concerns\SentByMailAndSite;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Email au vendeur quand on commente son annonce, ou à l'auteur d'une question quand on lui répond (US-11).
  */
 class CommentPosted extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Comment $comment) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => $this->comment->parent_id === null ? 'Nouvelle question sur votre annonce' : 'Nouvelle réponse à un commentaire',
+            'body' => $this->comment->user->username.' : '.Str::limit($this->comment->content, 100),
+            'url' => $this->comment->listing->url().'#commentaires',
+        ];
     }
 
     /**

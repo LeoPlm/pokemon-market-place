@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Order;
+use App\Notifications\Concerns\SentByMailAndSite;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,16 +16,20 @@ use Illuminate\Notifications\Notification;
  */
 class OrderRefunded extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Order $order, public string $reason) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => 'Commande n° '.$this->order->id.' remboursée',
+            'body' => 'Motif : '.$this->reason,
+            'url' => route('orders.show', $this->order),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

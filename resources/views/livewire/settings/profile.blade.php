@@ -10,13 +10,20 @@ new class extends Component {
     public string $username = '';
     public string $email = '';
 
+    /** Identité et adresse : privées, elles préremplissent la livraison au moment d'acheter. */
+    public ?string $first_name = null;
+    public ?string $last_name = null;
+    public ?string $address = null;
+    public ?string $postal_code = null;
+    public ?string $city = null;
+    public ?string $country = null;
+
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        $this->username = Auth::user()->username;
-        $this->email = Auth::user()->email;
+        $this->fill(Auth::user()->only(['username', 'email', 'first_name', 'last_name', 'address', 'postal_code', 'city', 'country']));
     }
 
     /**
@@ -31,9 +38,16 @@ new class extends Component {
             'username' => ['required', 'string', 'min:3', 'max:20', 'alpha_dash:ascii', Rule::unique(User::class)->ignore($user->id)],
 
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'first_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'postal_code' => ['nullable', 'string', 'max:10'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'country' => ['nullable', Rule::in(array_keys(config('marketplace.checkout.shipping_countries')))],
         ]);
 
-        $user->fill($validated);
+        // Un champ vidé redevient nul en base, pas une chaîne vide
+        $user->fill(array_map(fn(?string $value) => $value === '' ? null : $value, $validated));
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -95,6 +109,29 @@ new class extends Component {
         @endif
       </div>
 
+      <flux:separator />
+
+      <div>
+        <flux:heading>Identité et adresse de livraison</flux:heading>
+        <flux:subheading>Facultatif. Jamais affiché sur le site : transmis au vendeur seulement quand vous achetez.
+        </flux:subheading>
+      </div>
+      <div class="grid gap-6 sm:grid-cols-2">
+        <flux:input wire:model="first_name" label="Prénom" autocomplete="given-name" />
+        <flux:input wire:model="last_name" label="Nom" autocomplete="family-name" />
+      </div>
+      <flux:input wire:model="address" label="Adresse" autocomplete="street-address" />
+      <div class="grid gap-6 sm:grid-cols-2">
+        <flux:input wire:model="postal_code" label="Code postal" autocomplete="postal-code" />
+        <flux:input wire:model="city" label="Ville" autocomplete="address-level2" />
+      </div>
+      <flux:select wire:model="country" label="Pays">
+        <flux:select.option value="">Non renseigné</flux:select.option>
+        @foreach (config('marketplace.checkout.shipping_countries') as $code => $name)
+          <flux:select.option :value="$code">{{ $name }}</flux:select.option>
+        @endforeach
+      </flux:select>
+
       <div class="flex items-center gap-4">
         <div class="flex items-center justify-end">
           <flux:button variant="primary" type="submit" class="w-full">Enregistrer</flux:button>
@@ -105,6 +142,11 @@ new class extends Component {
         </x-action-message>
       </div>
     </form>
+
+    <p class="text-sm">
+      <a href="{{ route('users.show', auth()->user()) }}" class="text-brand font-semibold hover:underline"
+        wire:navigate>Voir mon profil public →</a>
+    </p>
 
     <livewire:settings.delete-user-form />
   </x-settings.layout>

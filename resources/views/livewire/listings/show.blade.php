@@ -18,8 +18,7 @@ use Livewire\Volt\Component;
 /*
  * Fiche annonce (tâche n° 18, US-03) : galerie photos, informations standardisées, prix détaillé,
  * encart vendeur, annonces de la même carte. Publique, visiteurs compris.
- * Les boutons « Contacter le vendeur », « Signaler » et le lien vers le profil s'affichent dès que leur
- * route existe (messagerie n° 28, signalements n° 32, profils n° 14), comme les liens du footer.
+ * Sous l'annonce : les questions et commentaires (listings.comments).
  */
 new #[Layout('components.layouts.public')] class extends Component {
     /** L'annonce ne peut pas être changée depuis le navigateur (#[Locked]) : seule l'adresse la choisit. */
@@ -45,7 +44,14 @@ new #[Layout('components.layouts.public')] class extends Component {
 
     public function rendering(View $view): void
     {
-        $view->title($this->listing->card->title() . ' · ' . $this->listing->formattedPrice());
+        $title = $this->listing->card->title();
+        $image = $this->gallery()[0]['full'] ?? null;
+
+        $view->title($title . ' · ' . $this->listing->formattedPrice());
+        $view->layoutData([
+            'description' => "{$title}, {$this->listing->conditionLabel()}, {$this->listing->edition->label()}, {$this->listing->language->label()} : {$this->listing->formattedPrice()}. Paiement bloqué jusqu'à la réception.",
+            'image' => $image ? url($image) : null,
+        ]);
     }
 
     /**
@@ -301,11 +307,9 @@ new #[Layout('components.layouts.public')] class extends Component {
             </p>
           </div>
         </div>
-        @if (Route::has('users.show'))
-          <a href="{{ route('users.show', $seller) }}"
-            class="hover:text-brand mt-3 inline-block text-[13px] font-semibold" wire:navigate>Voir le profil du vendeur
-            →</a>
-        @endif
+        <a href="{{ route('users.show', $seller) }}"
+          class="hover:text-brand mt-3 inline-block text-[13px] font-semibold" wire:navigate>Voir le profil du vendeur
+          →</a>
       </section>
 
       <section class="bg-brand-soft w-full rounded-lg border border-zinc-200 p-6">

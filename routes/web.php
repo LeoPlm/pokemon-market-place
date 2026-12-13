@@ -3,11 +3,27 @@
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DisputePhotoController;
 use App\Http\Controllers\SellerOnboardingController;
+use App\Http\Controllers\SeoController;
 use App\Models\Listing;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
-Route::view('/', 'home')->name('home');
+Volt::route('/', 'home')->name('home');
+
+// Référencement (tâche n° 48)
+Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+// Pages d'information et pages légales (tâche n° 35), liées dans le footer
+Route::view('comment-ca-marche', 'pages.how-it-works')->name('how-it-works');
+Route::view('faq', 'pages.faq')->name('faq');
+Route::view('cgu', 'pages.terms')->name('legal.terms');
+Route::view('cgv', 'pages.sales')->name('legal.sales');
+Route::view('mentions-legales', 'pages.notice')->name('legal.notice');
+Route::view('confidentialite', 'pages.privacy')->name('legal.privacy');
+
+// Profil public d'un vendeur (tâche n° 14) : /membres/sacha_92
+Volt::route('membres/{user:username}', 'users.show')->name('users.show');
 
 // Recherche d'annonces : publique, visiteurs compris (US-02). Les filtres sont dans l'URL (?q=…&etats[]=…).
 Volt::route('recherche', 'listings.search')->name('search');
@@ -30,7 +46,7 @@ Volt::route('extensions/{set}/{slug}', 'catalog.card')
     ->where('slug', '[a-z0-9-]*[0-9]+')
     ->name('catalog.card');
 
-Route::view('dashboard', 'dashboard')
+Volt::route('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
@@ -46,6 +62,9 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('commandes/{order}/litige', 'disputes.create')->name('disputes.create');
     Volt::route('litiges/{dispute}', 'disputes.show')->name('disputes.show');
     Route::get('litiges/{dispute}/photos/{photo}', DisputePhotoController::class)->name('disputes.photo');
+
+    // Notifications du site (tâche n° 34) : seulement celles de l'utilisateur connecté
+    Volt::route('notifications', 'notifications.index')->name('notifications.index');
 
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
     Volt::route('settings/password', 'settings.password')->name('settings.password');

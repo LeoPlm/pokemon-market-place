@@ -68,7 +68,7 @@ class ProfileUpdateTest extends TestCase
             ->assertHasNoErrors()
             ->assertRedirect('/');
 
-        $this->assertNull($user->fresh());
+        $this->assertTrue($user->fresh()->isAnonymized()); // RG-03 : anonymisé, pas effacé
         $this->assertFalse(auth()->check());
     }
 

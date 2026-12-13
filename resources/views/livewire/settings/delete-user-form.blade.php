@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Users\DeleteAccount;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Volt\Component;
@@ -8,15 +9,17 @@ new class extends Component {
     public string $password = '';
 
     /**
-     * Delete the currently authenticated user.
+     * Supprime (anonymise) le compte connecté, après confirmation du mot de passe (RG-03).
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(DeleteAccount $delete, Logout $logout): void
     {
         $this->validate([
             'password' => ['required', 'string', 'current_password'],
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        $user = Auth::user();
+        $delete->handle($user);
+        $logout();
 
         $this->redirect('/', navigate: true);
     }
@@ -25,7 +28,8 @@ new class extends Component {
 <section class="mt-10 space-y-6">
   <div class="relative mb-5">
     <flux:heading>Supprimer le compte</flux:heading>
-    <flux:subheading>Supprimer définitivement votre compte</flux:subheading>
+    <flux:subheading>Vos données personnelles sont effacées. L'historique des commandes est conservé, sans votre nom.
+    </flux:subheading>
   </div>
 
   <flux:modal.trigger name="confirm-user-deletion">

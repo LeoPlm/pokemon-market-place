@@ -116,6 +116,12 @@ return [
         'email' => env('SUPPORT_EMAIL') ?: 'sav@pokemarket.test',
     ],
 
+    'legal' => [
+        // Mentions légales : éditeur et hébergeur affichés sur le site
+        'editor' => env('LEGAL_EDITOR') ?: 'Léo et José, étudiants en 3ᵉ année Ingénierie du Web',
+        'host' => env('LEGAL_HOST') ?: 'Serveur privé virtuel (VPS) situé à Paris, France',
+    ],
+
     'api' => [
         // API REST v1 (tâche n° 36) : requêtes par minute, par utilisateur connecté ou par adresse IP
         'per_minute' => (int) env('API_PER_MINUTE', 60),

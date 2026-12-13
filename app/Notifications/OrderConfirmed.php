@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Order;
+use App\Notifications\Concerns\SentByMailAndSite;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,16 +15,20 @@ use Illuminate\Notifications\Notification;
  */
 class OrderConfirmed extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Order $order) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => 'Commande n° '.$this->order->id.' confirmée',
+            'body' => 'Votre argent reste bloqué jusqu\'à ce que vous confirmiez la réception.',
+            'url' => route('orders.show', $this->order),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -41,6 +46,7 @@ class OrderConfirmed extends Notification implements ShouldQueue
             ->line('Frais de port : '.Money::format($this->order->shipping_fee))
             ->line('Protection acheteur : '.Money::format($this->order->protection_fee))
             ->line('**Total payé : '.Money::format($this->order->total).'**')
-            ->line('Le vendeur a 5 jours pour expédier votre commande. Votre argent reste bloqué par la plateforme jusqu\'à ce que vous confirmiez la réception.');
+            ->line('Le vendeur a '.config('marketplace.orders.shipping_deadline_days').' jours pour expédier votre commande. Votre argent reste bloqué par la plateforme jusqu\'à ce que vous confirmiez la réception.')
+            ->action('Suivre ma commande', route('orders.show', $this->order));
     }
 }

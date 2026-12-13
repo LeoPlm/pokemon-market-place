@@ -44,6 +44,10 @@ new #[Layout('components.layouts.public')] class extends Component {
     public function rendering(View $view): void
     {
         $view->title($this->card->title());
+        $view->layoutData([
+            'description' => "{$this->card->title()} : comparez l'état, l'édition, la langue et le prix de tous les exemplaires en vente.",
+            'image' => $this->card->imageUrl('high'),
+        ]);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Comment;
 use App\Models\Listing;
+use App\Notifications\Concerns\SentByMailAndSite;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,16 +15,20 @@ use Illuminate\Notifications\Notification;
  */
 class ContentHidden extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Listing|Comment $content, public string $reason) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => $this->content instanceof Listing ? 'Annonce masquée par la modération' : 'Commentaire masqué par la modération',
+            'body' => 'Motif : '.$this->reason,
+            'url' => $this->content instanceof Listing ? $this->content->url() : $this->content->listing->url(),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -35,8 +40,9 @@ class ContentHidden extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Contenu masqué par la modération')
             ->greeting('Bonjour '.$notifiable->username.',')
-            ->line($what.' a été masqué(e) par l\'équipe de modération.')
+            ->line($what.' a été '.($this->content instanceof Listing ? 'masquée' : 'masqué').' par l\'équipe de modération.')
             ->line('Motif : '.$this->reason)
-            ->line('Une question ? Répondez via le formulaire de contact du site.');
+            ->line('Une question ou un désaccord ? Écrivez-nous.')
+            ->action('Contacter le SAV', route('contact'));
     }
 }
