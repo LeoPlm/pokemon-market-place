@@ -98,7 +98,7 @@ Choix à savoir justifier :
   - `storage_logs` ;
   - `caddy_data` : certificats.
 
-  Ce sont ces volumes qu'il faut sauvegarder (tâche 42).
+  La base et les deux volumes de photos sont sauvegardés par `deploy/backup.sh` (voir « Sauvegardes »).
 - **Logs Docker en rotation** : 5 fichiers de 10 Mo par conteneur au plus, pour ne pas remplir le disque du VPS.
 - **Arrêt propre du worker** (`stop_grace_period: 60s`) : à un redéploiement, la tâche en cours (webhook Stripe, remboursement) se termine avant l'arrêt.
 - **En-têtes de sécurité** posés par Caddy (HSTS en plus) et par Laravel : voir [securite.md](securite.md).
@@ -119,15 +119,44 @@ Sur le serveur, dans un dossier contenant le dépôt (`git clone`, puis `git pul
    - SMTP réel (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`) ;
    - clés Stripe de test et `STRIPE_WEBHOOK_SECRET` du webhook déclaré dans le tableau de bord Stripe (`https://pokemarket.duckdns.org/api/webhooks/stripe`, voir [paiement-stripe.md](paiement-stripe.md)).
 3. `chmod 600 .env`, puis `docker compose -f compose.prod.yml up -d --build`.
-4. Catalogue et données de démo : `docker compose -f compose.prod.yml exec app php artisan db:seed --force`.
+4. Catalogue et données de démo : `docker compose -f compose.prod.yml exec app php artisan db:seed --force` (définir `DEMO_PASSWORD` avant, ou noter le mot de passe affiché ; comptes et Stripe dans [demo.md](demo.md)).
 5. Vérifier : `docker compose -f compose.prod.yml ps` (tout « healthy » ou « Up »), `curl -I https://pokemarket.duckdns.org/up`.
 
 Mise à jour : `git pull && docker compose -f compose.prod.yml up -d --build` (les migrations passent au redémarrage d'`app`).
 
 Tester la prod sur sa machine : `HTTP_PORT=8080 HTTPS_PORT=8443 docker compose -f compose.prod.yml up -d --build`, puis https://localhost:8443 (certificat local de Caddy, à accepter). Arrêter avec `down -v`.
 
+## Sauvegardes (tâche 42)
+
+`deploy/backup.sh` crée deux archives datées dans `~/backups` : la base (`db-….sql.gz`) et les photos (`files-….tar.gz`). Celles de plus de 14 jours sont supprimées (`KEEP_DAYS`). Les fichiers ne sont lisibles que par leur propriétaire.
+
+Chaque nuit à 3 h 30, avec `crontab -e` sur le serveur (adapter le chemin du dépôt) :
+
+```cron
+30 3 * * * /home/jose/pokemon-market-place/deploy/backup.sh >> /home/jose/backup.log 2>&1
+```
+
+Une sauvegarde qui reste sur le serveur ne protège pas d'une panne du disque : en copier une sur sa machine chaque semaine, et avant la soutenance.
+
+```bash
+scp 'jose@pokemarket:backups/*-20261218-*' ~/sauvegardes/
+```
+
+**Restaurer** (remplace les données actuelles) :
+
+```bash
+C="docker compose -f compose.prod.yml"
+gzip -dc ~/backups/db-DATE.sql.gz | $C exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root "$MYSQL_DATABASE"'
+$C exec -T app tar -C storage/app -xzf - < ~/backups/files-DATE.tar.gz
+```
+
+Vérifié le 13/12/2026 sur une pile de production locale : sauvegarde complète, puis base restaurée avec toutes ses commandes.
+
+## Disponibilité (tâche 42)
+
+`.github/workflows/uptime.yml` interroge l'accueil deux fois par heure et vérifie que le certificat est encore valable 7 jours. Un échec envoie un email GitHub. L'accueil lit la base : une réponse correcte prouve que Caddy, PHP et MySQL fonctionnent.
+
 ## Prochaines étapes
 
-1. **Préprod (tâche 26)** : suivre « Mettre en ligne » ci-dessus.
-2. Sauvegardes et surveillance de disponibilité (tâche 42) : base (`mysqldump` dans le conteneur `db`) et volumes `storage_public` et `storage_private`.
-3. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
+1. **Mettre en ligne** (tâches 26 et 41) : suivre « Mettre en ligne » ci-dessus, puis installer le cron de sauvegarde.
+2. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
