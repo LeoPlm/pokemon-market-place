@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Order;
+use App\Notifications\Concerns\SentByMailAndSite;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -13,16 +14,20 @@ use Illuminate\Notifications\Notification;
  */
 class OrderShipped extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Order $order) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => 'Commande n° '.$this->order->id.' expédiée',
+            'body' => 'Numéro de suivi : '.$this->order->tracking_number,
+            'url' => route('orders.show', $this->order),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

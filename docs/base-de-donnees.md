@@ -276,6 +276,10 @@ Choix : une table polymorphe plutôt qu'une table de journal par type d'élémen
 | `dispute_messages` | Message de litige | id, dispute_id (FK, CASCADE), user_id (FK, RESTRICT), content (≤ 2 000), created_at | *Échanger* (Litige 0,n — Message 1,1), *Écrire* (Utilisateur 0,n — Message 1,1) : fil acheteur / vendeur / équipe |
 | `support_requests` | Réclamation | id, user_id (FK nullable, SET NULL : un visiteur peut écrire), order_id (FK nullable, SET NULL), name, email, subject, message, status (open, closed), timestamps | *Concerner* (Commande 0,n — Réclamation 0,1), RG-27 |
 
+### Notifications du site → `notifications` (ajoutée le 13/12/2026, tâche n° 34)
+
+Table **technique** de Laravel (comme `jobs` ou `sessions`), absente du MCD : elle garde la version courte des emails envoyés à un utilisateur (`data` : titre, texte, lien) et la date de lecture (`read_at`). Elle ne porte aucune règle métier et est vidée à la suppression du compte.
+
 ### Jetons d'API → `personal_access_tokens` (ajoutée le 10/12/2026, tâche n° 36)
 
 Table technique de **Laravel Sanctum**, créée par la migration fournie avec le paquet. Elle sert l'API REST v1 (docs/api.md).

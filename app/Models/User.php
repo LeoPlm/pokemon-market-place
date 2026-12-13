@@ -22,6 +22,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** Domaine des adresses de comptes supprimés : « .invalid » est réservé et n'existera jamais (RFC 2606). */
+    public const ANONYMIZED_DOMAIN = 'compte-supprime.invalid';
+
     /**
      * Valeurs par défaut d'un nouvel utilisateur, avant même son enregistrement.
      *
@@ -95,6 +98,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isStaff(): bool
     {
         return in_array($this->role, [UserRole::Moderator, UserRole::Admin], true);
+    }
+
+    /**
+     * Compte supprimé par son propriétaire, puis anonymisé (RG-03).
+     */
+    public function isAnonymized(): bool
+    {
+        return str_ends_with($this->email, '@'.self::ANONYMIZED_DOMAIN);
     }
 
     public function isSuspended(): bool

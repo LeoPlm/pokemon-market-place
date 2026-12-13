@@ -3,7 +3,7 @@
   Utilisation : <x-layouts.public title="Recherche"> … </x-layouts.public>
   ou, pour un composant Livewire plein écran : #[Layout('components.layouts.public')].
 --}}
-@props(['title' => null])
+@props(['title' => null, 'description' => null, 'image' => null])
 
 @php
   $user = auth()->user();
@@ -18,7 +18,7 @@
   // Panier (tâche n° 21) : nombre de cartes, lu en session sans requête
   $cartCount = $user !== null ? app(App\Services\Cart::class)->count() : 0;
 
-  // Liens du footer : chaque page s'active d'elle-même dès que sa route existe (pages légales, FAQ : tâche n° 35)
+  // Liens du footer
   $footerLinks = [
       'Comment ça marche' => 'how-it-works',
       'FAQ' => 'faq',
@@ -26,6 +26,7 @@
       'CGU' => 'legal.terms',
       'CGV' => 'legal.sales',
       'Mentions légales' => 'legal.notice',
+      'Confidentialité' => 'legal.privacy',
   ];
 @endphp
 
@@ -33,7 +34,12 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
-  @include('partials.head', ['title' => $title, 'lightOnly' => true])
+  @include('partials.head', [
+      'title' => $title,
+      'description' => $description,
+      'image' => $image,
+      'lightOnly' => true,
+  ])
 </head>
 
 <body class="flex min-h-screen flex-col bg-white font-sans text-zinc-900 antialiased">
@@ -70,6 +76,7 @@
 
           <livewire:messages.unread-badge />
           <a href="{{ route('cart') }}" class="hover:text-brand" wire:navigate>Panier ({{ $cartCount }})</a>
+          <livewire:notifications.badge />
 
           <flux:dropdown position="bottom" align="end">
             <button type="button"
@@ -128,6 +135,8 @@
               </flux:menu.item>
             @endif
             <flux:menu.item :href="route('messages.index')" icon="chat-bubble-left-right" wire:navigate>Messages
+            </flux:menu.item>
+            <flux:menu.item :href="route('notifications.index')" icon="bell" wire:navigate>Notifications
             </flux:menu.item>
             <flux:menu.item :href="route('cart')" icon="shopping-cart" wire:navigate>Panier ({{ $cartCount }})
             </flux:menu.item>

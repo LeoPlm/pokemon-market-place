@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\DisputeDecision;
 use App\Models\Dispute;
+use App\Notifications\Concerns\SentByMailAndSite;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,16 +15,20 @@ use Illuminate\Notifications\Notification;
  */
 class DisputeResolved extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SentByMailAndSite;
 
     public function __construct(public Dispute $dispute) {}
 
     /**
-     * @return list<string>
+     * @return array{title: string, body: string, url: string}
      */
-    public function via(object $notifiable): array
+    public function siteMessage(object $notifiable): array
     {
-        return ['mail'];
+        return [
+            'title' => 'Litige tranché : commande n° '.$this->dispute->order_id,
+            'body' => 'Décision : '.($this->dispute->decision?->label() ?? ''),
+            'url' => route('disputes.show', $this->dispute),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

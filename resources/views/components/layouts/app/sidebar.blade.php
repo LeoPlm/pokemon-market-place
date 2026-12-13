@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
-  @include('partials.head')
+  @include('partials.head', ['noindex' => true])
 </head>
 
 <body class="min-h-screen bg-white dark:bg-zinc-800">
@@ -39,6 +39,9 @@
         <flux:navlist.item icon="chat-bubble-left-right" :href="route('messages.index')"
           :current="request()->routeIs('messages.index', 'conversations.start')" wire:navigate>Messages
         </flux:navlist.item>
+        <flux:navlist.item icon="bell" :href="route('notifications.index')"
+          :current="request()->routeIs('notifications.index')" wire:navigate>Notifications
+        </flux:navlist.item>
         @can('access-backoffice')
           <flux:navlist.item icon="shield-check" :href="route('backoffice.dashboard')" wire:navigate>Back-office
           </flux:navlist.item>
@@ -49,13 +52,8 @@
     <flux:spacer />
 
     <flux:navlist variant="outline">
-      <flux:navlist.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-        Repository
-      </flux:navlist.item>
-
-      <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits" target="_blank">
-        Documentation
-      </flux:navlist.item>
+      <flux:navlist.item icon="arrow-left" :href="route('home')" wire:navigate>Retour au site</flux:navlist.item>
+      <flux:navlist.item icon="question-mark-circle" :href="route('faq')" wire:navigate>Aide</flux:navlist.item>
     </flux:navlist>
 
     <!-- Desktop User Menu -->
