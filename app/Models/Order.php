@@ -117,6 +117,14 @@ class Order extends Model
     }
 
     /**
+     * RG-28 : date limite pour noter le vendeur (fin de la commande + 14 jours, paramétrable), nulle avant la fin.
+     */
+    public function reviewDeadline(): ?CarbonInterface
+    {
+        return $this->closed_at?->copy()->addDays((int) config('marketplace.reviews.window_days'));
+    }
+
+    /**
      * Vendeur de la commande : toutes ses annonces sont du même vendeur (RG-18).
      */
     public function seller(): ?User

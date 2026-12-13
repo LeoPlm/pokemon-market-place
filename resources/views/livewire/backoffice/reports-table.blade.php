@@ -1,7 +1,10 @@
 <?php
 
+use App\Actions\Moderation\ConfirmHiding;
 use App\Actions\Moderation\DismissReport;
 use App\Actions\Moderation\HideContent;
+use App\Actions\Moderation\RestoreContent;
+use App\Enums\ListingStatus;
 use App\Enums\ReportStatus;
 use App\Models\Report;
 use Illuminate\Database\Eloquent\Collection;
@@ -65,6 +68,31 @@ new class extends Component {
         unset($this->reports);
     }
 
+    /** Annonce masquée automatiquement (RG-13) : le modérateur confirme le masquage… */
+    public function confirmHiding(int $reportId, ConfirmHiding $confirm): void
+    {
+        $report = Report::findOrFail($reportId);
+        $this->authorize('handle', $report);
+        abort_unless($report->listing?->status === ListingStatus::Hidden, 403);
+
+        $confirm->handle(auth()->user(), $report->listing);
+        $this->notice = 'Masquage confirmé.';
+        unset($this->reports);
+    }
+
+    /** … ou réaffiche l'annonce, et ses signalements sont classés. */
+    public function restore(int $reportId, RestoreContent $restore): void
+    {
+        $report = Report::findOrFail($reportId);
+        $this->authorize('handle', $report);
+        abort_if($report->listing === null, 404);
+        $this->authorize('unhide', $report->listing);
+
+        $restore->handle(auth()->user(), $report->listing);
+        $this->notice = 'Annonce réaffichée : ses signalements sont classés.';
+        unset($this->reports);
+    }
+
     public function dismiss(int $reportId, DismissReport $dismiss): void
     {
         $report = Report::findOrFail($reportId);
@@ -101,6 +129,7 @@ new class extends Component {
           @foreach ($this->reports as $report)
             @php
               $listing = $report->listing ?? $report->comment?->listing;
+              $autoHidden = $report->listing?->status === ListingStatus::Hidden;
               $hideable = $report->listing
                   ? auth()->user()->can('hide', $report->listing)
                   : auth()->user()->can('hide', $report->comment);
@@ -111,6 +140,9 @@ new class extends Component {
               <td class="px-4 py-3">
                 @if ($report->listing)
                   Annonce « {{ $report->listing->card->title() }} »
+                  @if ($autoHidden)
+                    <flux:badge color="red" size="sm">Masquée automatiquement</flux:badge>
+                  @endif
                 @else
                   Commentaire de {{ $report->comment->user->username }} :
                   <span class="text-zinc-500">« {{ Str::limit($report->comment->content, 60) }} »</span>
@@ -130,7 +162,14 @@ new class extends Component {
                     <flux:button size="xs" variant="primary" wire:click="startHiding({{ $report->id }})">Masquer
                     </flux:button>
                   @endif
-                  <flux:button size="xs" wire:click="dismiss({{ $report->id }})">Classer</flux:button>
+                  @if ($autoHidden)
+                    <flux:button size="xs" variant="primary" wire:click="confirmHiding({{ $report->id }})">
+                      Confirmer le
+                      masquage</flux:button>
+                    <flux:button size="xs" wire:click="restore({{ $report->id }})">Réafficher</flux:button>
+                  @else
+                    <flux:button size="xs" wire:click="dismiss({{ $report->id }})">Classer</flux:button>
+                  @endif
                 </div>
               </td>
             </tr>

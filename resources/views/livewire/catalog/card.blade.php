@@ -58,7 +58,7 @@ new #[Layout('components.layouts.public')] class extends Component {
         return $this->card
             ->listings()
             ->where('status', ListingStatus::Available)
-            ->with(['seller', 'photos' => fn($photos) => $photos->where('position', 1)])
+            ->with(['seller' => fn($seller) => $seller->withRating(), 'photos' => fn($photos) => $photos->where('position', 1)])
             ->orderBy('price')
             ->oldest()
             ->get()

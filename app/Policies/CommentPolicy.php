@@ -20,13 +20,24 @@ class CommentPolicy
 
     /**
      * Modifier : son propre commentaire, s'il n'a pas été masqué par la modération.
-     * Pas de suppression par l'auteur : un commentaire signalé doit rester consultable par la modération.
      */
     public function update(User $user, Comment $comment): bool
     {
         return $comment->user()->is($user)
             && $user->isActive()
             && ! $comment->is_hidden;
+    }
+
+    /**
+     * Supprimer : son propre commentaire (RG-30), avec ses réponses. Refusé s'il est masqué, ou si lui ou une de ses
+     * réponses a été signalé : la modération doit pouvoir le consulter (et les signalements pointent dessus en base).
+     */
+    public function delete(User $user, Comment $comment): bool
+    {
+        return $comment->user()->is($user)
+            && ! $comment->is_hidden
+            && ! $comment->reports()->exists()
+            && ! $comment->replies()->whereHas('reports')->exists();
     }
 
     public function hide(User $user, Comment $comment): bool

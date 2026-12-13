@@ -58,7 +58,7 @@ new #[Layout('components.layouts.public')] class extends Component {
     }
 
     /**
-     * Encart vendeur : nombre de ventes (annonces vendues). La note moyenne viendra avec la notation (n° 29).
+     * Encart vendeur : nombre de ventes (annonces vendues).
      */
     #[Computed]
     public function sellerSales(): int
@@ -79,7 +79,7 @@ new #[Layout('components.layouts.public')] class extends Component {
             ->where('card_id', $this->listing->card_id)
             ->whereKeyNot($this->listing->id)
             ->where('status', ListingStatus::Available)
-            ->with(['card.set', 'seller', 'photos' => fn($photos) => $photos->where('position', 1)])
+            ->with(['card.set', 'seller' => fn($seller) => $seller->withRating(), 'photos' => fn($photos) => $photos->where('position', 1)])
             ->latest()
             ->limit(4)
             ->get();
@@ -293,7 +293,9 @@ new #[Layout('components.layouts.public')] class extends Component {
           <div class="min-w-0">
             <p class="truncate text-[15px] font-semibold text-zinc-900">{{ $seller->username }}</p>
             <p class="text-[13px] text-zinc-500">
-              {{-- La note moyenne (★ 4,8 (32 avis)) s'ajoutera ici avec la notation (tâche n° 29) --}}
+              @if ($seller->ratingCount() > 0)
+                <x-seller-rating :seller="$seller" :count="true" /> ·
+              @endif
               {{ $this->sellerSales }} {{ $this->sellerSales > 1 ? 'ventes' : 'vente' }}
               · membre depuis {{ $seller->created_at->year }}
             </p>
@@ -313,11 +315,17 @@ new #[Layout('components.layouts.public')] class extends Component {
         </p>
       </section>
 
-      @if (Route::has('reports.create') && !$isOwner)
-        <a href="{{ route('reports.create', $listing) }}" class="hover:text-brand text-[13px] text-zinc-500">
+      {{-- Visiteur : le lien mène à la connexion, puis au formulaire. L'équipe masque directement. --}}
+      @if (auth()->guest() ||
+              auth()->user()->can('create', [App\Models\Report::class, $listing]))
+        <a href="{{ route('reports.create', $listing) }}" class="hover:text-brand text-[13px] text-zinc-500"
+          wire:navigate>
           Signaler cette annonce
         </a>
       @endif
+      @can('hide', $listing)
+        <livewire:moderation.hide :content="$listing" />
+      @endcan
     </div>
   </div>
 
@@ -329,7 +337,7 @@ new #[Layout('components.layouts.public')] class extends Component {
     </section>
   @endif
 
-  {{-- Questions et commentaires : tâche n° 30 --}}
+  <livewire:listings.comments :listing="$listing" />
 
   @if ($this->similarListings->isNotEmpty())
     <section class="py-10">

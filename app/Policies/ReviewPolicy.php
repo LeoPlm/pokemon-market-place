@@ -13,13 +13,14 @@ use App\Models\User;
 class ReviewPolicy
 {
     /**
-     * Noter le vendeur : l'acheteur, sur une commande terminée, une seule fois (RG-28).
+     * Noter le vendeur : l'acheteur, sur une commande terminée, une seule fois, dans les 14 jours (RG-28).
      * Appel : $user->can('create', [Review::class, $order]).
      */
     public function create(User $user, Order $order): bool
     {
         return $order->buyer()->is($user)
             && $order->status === OrderStatus::Completed
+            && $order->reviewDeadline()?->isFuture() === true
             && ! $order->review()->exists();
     }
 
