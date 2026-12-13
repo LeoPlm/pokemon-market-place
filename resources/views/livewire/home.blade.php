@@ -19,12 +19,14 @@ new #[Layout('components.layouts.public')] class extends Component {
     }
 
     /**
+     * Les plus anciennes d'abord, celles qui ont un logo en priorité.
+     *
      * @return Collection<int, Set>
      */
     #[Computed]
     public function sets(): Collection
     {
-        return Set::query()->orderBy('released_at')->orderBy('id')->limit(6)->get();
+        return Set::query()->orderByRaw('logo is null')->orderBy('released_at')->orderBy('id')->limit(6)->get();
     }
 
     /**
