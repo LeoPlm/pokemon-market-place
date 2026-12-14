@@ -5708,7 +5708,7 @@
             "external_id": "basep",
             "name": "Wizards Black Star Promos",
             "released_at": "1999-07-01",
-            "logo": "https://assets.tcgdex.net/en/base/basep/logo.webp",
+            "logo": null,
             "cards": [
                 {
                     "external_id": "basep-1",

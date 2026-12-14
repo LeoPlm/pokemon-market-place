@@ -1,19 +1,21 @@
 # Déploiement
 
-État au 07/12/2026 : **coquille HTTPS en ligne** (tâches 2, 7 et 8). Caddy sert une page statique ; la vraie application arrivera avec le Docker de prod (tâche 25) et la préprod (tâche 26).
+État au 14/12/2026 : **application en production** (tâches 26 et 41), sauvegardes et surveillance en place (tâche 42).
 
-- **URL** : https://pokemarket.duckdns.org
+- **URL** : https://pokemon-market-place.duckdns.org
 - **Certificat** : Let's Encrypt, obtenu et renouvelé automatiquement par Caddy (validité 90 jours)
 
 ## Infrastructure
 
 | Élément | Choix |
 |---|---|
-| Serveur | VPS « VPS-START-2-S », Paris : 2 vCPU, 2 Go de RAM (+ 2 Go de swap), 30 Go de disque |
-| Système | Ubuntu 24.04 LTS, fuseau Europe/Paris |
-| Nom de domaine | Sous-domaine gratuit **DuckDNS** `pokemarket.duckdns.org` (enregistrement A vers l'IP du VPS) |
+| Serveur | VPS OVHcloud « VPS-1 », datacenter d'Erith (Royaume-Uni) : 2 vCPU, 4 Go de RAM (+ 2 Go de swap), 40 Go NVMe. Loué au mois, sans engagement : désactiver le renouvellement automatique dans l'espace client OVH |
+| Système | Ubuntu 26.04 LTS, fuseau Europe/Paris |
+| Nom de domaine | Sous-domaine gratuit **DuckDNS** `pokemon-market-place.duckdns.org` (enregistrement A vers `57.129.204.84`) |
 | Conteneurs | Docker Engine + Docker Compose (dépôt officiel Docker) |
 | Reverse proxy / TLS | **Caddy 2** en conteneur : HTTPS automatique, redirection HTTP → HTTPS, HTTP/2 et HTTP/3 |
+
+Historique : la coquille HTTPS (tâches 2, 7 et 8) tournait sur un premier VPS, `pokemarket.duckdns.org`, configuré de la même façon. Ses fichiers sont restés dans `deploy/coquille/`. La production a été installée le 14/12/2026 sur le serveur actuel.
 
 L'IP du VPS ne change pas : la mise à jour automatique de DuckDNS (script cron avec le token) est inutile. **Le token DuckDNS est un secret** : il ne figure ni dans le dépôt ni dans ce document.
 
@@ -21,10 +23,10 @@ L'IP du VPS ne change pas : la mise à jour automatique de DuckDNS (script cron 
 
 | Mesure | Détail | Pourquoi |
 |---|---|---|
-| Utilisateur dédié | `jose` (groupes `sudo`, `docker`), connexion root interdite | Ne jamais travailler en root ; un compte compromis n'est pas directement root |
+| Utilisateur dédié | `ubuntu` (groupe `docker`), connexion root interdite | Ne jamais travailler en root ; un compte compromis n'est pas directement root |
 | SSH par clé uniquement | `/etc/ssh/sshd_config.d/00-hardening.conf` : `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no` | Rend inutiles les attaques par dictionnaire de mots de passe. Le fichier commence par `00-` car sshd garde la **première** valeur lue : il passe avant `50-cloud-init.conf`, qui réactivait les mots de passe |
 | Pare-feu ufw | Entrées refusées par défaut ; seuls 22 (SSH), 80 et 443 (TCP + UDP pour HTTP/3) sont ouverts | Réduire la surface d'attaque |
-| fail2ban | Prison `sshd` : bannissement temporaire après plusieurs échecs de connexion | Freine le brute-force SSH (testé : une IP a bien été bannie pendant l'installation) |
+| fail2ban | Prison `sshd` : bannissement temporaire après plusieurs échecs de connexion | Freine le brute-force SSH (5 échecs : bannissement d'une heure, `/etc/fail2ban/jail.d/sshd.local`) |
 | Mises à jour automatiques | `unattended-upgrades` activé (`/etc/apt/apt.conf.d/20auto-upgrades`) | Correctifs de sécurité appliqués sans intervention |
 
 ⚠️ **Docker contourne ufw** : un port publié par Docker (`ports:` dans le compose) est ouvert sur Internet même si ufw le bloque. En production, seuls les ports 80 et 443 de Caddy sont publiés. La base de données (3306) ne doit **jamais** être publiée : l'application la joint par le réseau interne de Docker.
@@ -43,35 +45,23 @@ Le volume `caddy_data` est indispensable : sans lui, chaque redémarrage redeman
 
 ## Se connecter
 
-Clé SSH dédiée : `~/.ssh/id_ed25519_vps` (jamais partagée, jamais versionnée). Avec l'entrée `Host pokemarket` dans `~/.ssh/config` :
+Clé SSH dédiée : `~/.ssh/id_ed25519_vps` (jamais partagée, jamais versionnée).
 
 ```bash
-ssh jose@pokemarket
+ssh -i ~/.ssh/id_ed25519_vps ubuntu@pokemon-market-place.duckdns.org
+cd ~/pokemon-market-place           # dépôt cloné, branche main ; le .env (chmod 600) est à côté
 ```
 
-Pour donner l'accès à un autre membre de l'équipe : ajouter **sa clé publique** dans `/home/jose/.ssh/authorized_keys` (ou créer un utilisateur pour lui), jamais partager la clé privée.
-
-## Mettre à jour la coquille
-
-```bash
-# depuis le dépôt, sur sa machine
-scp -r deploy/coquille/compose.yml deploy/coquille/Caddyfile deploy/coquille/site jose@pokemarket:/srv/pokemarket/
-# sur le serveur
-ssh jose@pokemarket
-cd /srv/pokemarket
-docker compose up -d                       # (re)démarre si compose.yml a changé
-docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile   # recharge le Caddyfile sans coupure
-docker compose logs -f caddy               # en cas de problème (souvent : DNS ou port fermé)
-```
+Pour donner l'accès à un autre membre de l'équipe : ajouter **sa clé publique** dans `~/.ssh/authorized_keys`, jamais partager la clé privée.
 
 ## Vérifier
 
 ```bash
-curl -I http://pokemarket.duckdns.org      # 308 vers https
-curl -I https://pokemarket.duckdns.org     # HTTP/2 200
+curl -I http://pokemon-market-place.duckdns.org      # 308 vers https
+curl -I https://pokemon-market-place.duckdns.org     # HTTP/2 200
 ```
 
-Test externe du certificat : https://www.ssllabs.com/ssltest/ (domaine `pokemarket.duckdns.org`).
+Test externe du certificat : https://www.ssllabs.com/ssltest/ (domaine `pokemon-market-place.duckdns.org`).
 
 ## Docker de production (tâche 25)
 
@@ -111,16 +101,16 @@ Sur le serveur, dans un dossier contenant le dépôt (`git clone`, puis `git pul
 
 1. Arrêter la coquille, qui occupe les ports 80 et 443 : `cd /srv/pokemarket && docker compose down` (garder son volume `caddy_data` n'est pas nécessaire : Caddy redemandera un certificat une fois).
 2. Créer le `.env` **sur le serveur uniquement**, à partir de `.env.example`, avec au minimum :
-   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://pokemarket.duckdns.org`, `APP_KEY=` (générer avec `docker compose -f compose.prod.yml run --rm app php artisan key:generate --show`) ;
-   - `SITE_DOMAIN=pokemarket.duckdns.org` (domaine du certificat de Caddy) ;
+   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://pokemon-market-place.duckdns.org`, `APP_KEY=` (générer avec `docker compose -f compose.prod.yml run --rm app php artisan key:generate --show`) ;
+   - `SITE_DOMAIN=pokemon-market-place.duckdns.org` (domaine du certificat de Caddy) ;
    - `DB_HOST=db` et des mots de passe forts pour `DB_PASSWORD` et `DB_ROOT_PASSWORD` ;
    - `LOG_CHANNEL=stderr` (logs lisibles avec `docker compose logs`) et `LOG_LEVEL=warning` ;
    - `SESSION_SECURE_COOKIE=true` (cookie de session envoyé seulement en HTTPS, voir [securite.md](securite.md)) ;
    - SMTP réel (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`) ;
-   - clés Stripe de test et `STRIPE_WEBHOOK_SECRET` du webhook déclaré dans le tableau de bord Stripe (`https://pokemarket.duckdns.org/api/webhooks/stripe`, voir [paiement-stripe.md](paiement-stripe.md)).
+   - clés Stripe de test et `STRIPE_WEBHOOK_SECRET` du webhook déclaré dans le tableau de bord Stripe (`https://pokemon-market-place.duckdns.org/api/webhooks/stripe`, voir [paiement-stripe.md](paiement-stripe.md)).
 3. `chmod 600 .env`, puis `docker compose -f compose.prod.yml up -d --build`.
 4. Catalogue et données de démo : `docker compose -f compose.prod.yml exec app php artisan db:seed --force` (définir `DEMO_PASSWORD` avant, ou noter le mot de passe affiché ; comptes et Stripe dans [demo.md](demo.md)).
-5. Vérifier : `docker compose -f compose.prod.yml ps` (tout « healthy » ou « Up »), `curl -I https://pokemarket.duckdns.org/up`.
+5. Vérifier : `docker compose -f compose.prod.yml ps` (tout « healthy » ou « Up »), `curl -I https://pokemon-market-place.duckdns.org/up`.
 
 Mise à jour : `git pull && docker compose -f compose.prod.yml up -d --build` (les migrations passent au redémarrage d'`app`).
 
@@ -133,13 +123,13 @@ Tester la prod sur sa machine : `HTTP_PORT=8080 HTTPS_PORT=8443 docker compose -
 Chaque nuit à 3 h 30, avec `crontab -e` sur le serveur (adapter le chemin du dépôt) :
 
 ```cron
-30 3 * * * /home/jose/pokemon-market-place/deploy/backup.sh >> /home/jose/backup.log 2>&1
+30 3 * * * /home/ubuntu/pokemon-market-place/deploy/backup.sh >> /home/ubuntu/backup.log 2>&1
 ```
 
 Une sauvegarde qui reste sur le serveur ne protège pas d'une panne du disque : en copier une sur sa machine chaque semaine, et avant la soutenance.
 
 ```bash
-scp 'jose@pokemarket:backups/*-20261218-*' ~/sauvegardes/
+scp -i ~/.ssh/id_ed25519_vps 'ubuntu@pokemon-market-place.duckdns.org:backups/*-20261218-*' ~/sauvegardes/
 ```
 
 **Restaurer** (remplace les données actuelles) :
@@ -158,5 +148,6 @@ Vérifié le 13/12/2026 sur une pile de production locale : sauvegarde complète
 
 ## Prochaines étapes
 
-1. **Mettre en ligne** (tâches 26 et 41) : suivre « Mettre en ligne » ci-dessus, puis installer le cron de sauvegarde.
-2. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
+1. **Stripe** : clés de test et webhook `https://pokemon-market-place.duckdns.org/api/webhooks/stripe` dans le `.env` du serveur, puis `docker compose -f compose.prod.yml up -d --force-recreate`.
+2. **Emails** : sans SMTP, `MAIL_MAILER=log` écrit les emails dans les logs. Pour les envoyer, renseigner un service SMTP (Brevo, par exemple).
+3. Le site doit rester en ligne la semaine avant **et** la semaine après la soutenance : vérifier l'échéance de facturation du VPS.
