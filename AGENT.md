@@ -392,10 +392,11 @@ Appliquer le **cahier des charges fonctionnel**, plus récent que les cartes Tre
 
 Ordre des tâches (Notion, colonne « Ordre ») : 1 SGBD (✅ MySQL) → 2 VPS/domaine → 3 dépôt GitHub + Gitflow → 4 init Laravel (starter kit Livewire) → 5 Docker dev → 6 CI → 7 préparation VPS → 8 coquille HTTPS → 9 migrations et modèles → 10 tokens Figma + layout + composants Blade → 11 auth → 12 rôles et Policies → 13 import catalogue → 14 profils → 15 pages catalogue → 16 créer une annonce → 17 gérer mes annonces → 18 fiche annonce → 19 recherche → 20 Stripe Connect → 21 panier + Checkout → 22 webhooks → 23 cycle de vie commande et séquestre → 24 tableau de bord → 25 Docker prod v1 → 26 préprod → 27 accueil → 28 messagerie → 29 notation → 30 commentaires → 31 back-office → 32 signalements → 33 litiges et SAV → 34 emails et notifications → 35 pages légales et erreurs → 36 API REST v1 → 37 tests critiques → 38 données de démo → 39 audit sécurité → 40 Docker prod final → 41 mise en prod → 42 sauvegardes et uptime → 43 recette → 44-46 soutenance → 47-50 bonus (OAuth/2FA, SEO, déploiement auto, Sentry/GlitchTip).
 
-**État au 13/12/2026.** Vérifier le Notion pour l'état à jour.
+**État au 14/12/2026.** Vérifier le Notion pour l'état à jour.
 
-- **Fait** : tout le code du MVP et des fonctionnalités « si le temps le permet » (tâches 1 à 25, 27 à 40), les sauvegardes et la surveillance (42), le référencement (48).
-- **Reste** : la mise en ligne sur le VPS (26 et 41, voir docs/deploiement.md), le cron de sauvegarde, la recette (43) et la soutenance (44 à 46).
+- **Fait** : tout le code du MVP et des fonctionnalités « si le temps le permet » (tâches 1 à 40), la mise en production (41), les sauvegardes et la surveillance (42), le référencement (48).
+- **En ligne** depuis le 14/12/2026 : https://pokemon-market-place.duckdns.org (VPS OVHcloud, voir docs/deploiement.md), sauvegarde chaque nuit.
+- **Reste** : clés Stripe de test et SMTP sur le serveur, la recette (43) et la soutenance (44 à 46).
 
 ---
 

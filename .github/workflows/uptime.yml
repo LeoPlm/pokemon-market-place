@@ -18,7 +18,7 @@ jobs:
     steps:
       # L'accueil lit la base : une réponse 200 prouve que Caddy, PHP et MySQL fonctionnent
       - name: Accueil en HTTPS
-        run: curl --fail --silent --show-error --output /dev/null --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors https://pokemarket.duckdns.org/
+        run: curl --fail --silent --show-error --output /dev/null --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors https://pokemon-market-place.duckdns.org/
 
       - name: Certificat valable encore 7 jours
-        run: echo | openssl s_client -connect pokemarket.duckdns.org:443 -servername pokemarket.duckdns.org 2>/dev/null | openssl x509 -noout -checkend 604800
+        run: echo | openssl s_client -connect pokemon-market-place.duckdns.org:443 -servername pokemon-market-place.duckdns.org 2>/dev/null | openssl x509 -noout -checkend 604800
